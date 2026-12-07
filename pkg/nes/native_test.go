@@ -49,16 +49,31 @@ func TestNativeDMAAndControllers(t *testing.T) {
 	}
 
 	assert.True(t, n.Cycles() >= 513)
-	n.SetButtons(0xa5)
+	n.SetButtons1(0xa5)
+	assert.Equal(t, byte(0xa5), readNativePad(n, 0x4016))
+	assert.Equal(t, byte(0), readNativePad(n, 0x4017))
+
+	n.SetButtons2(0x3c)
+	assert.Equal(t, byte(0xa5), readNativePad(n, 0x4016))
+	assert.Equal(t, byte(0x3c), readNativePad(n, 0x4017))
+
+	n.SetButtons1(0x81)
+	n.SetButtons2(0)
+	assert.Equal(t, byte(0x81), readNativePad(n, 0x4016))
+	assert.Equal(t, byte(0), readNativePad(n, 0x4017))
+}
+
+// readNativePad strobes both pads and shifts eight buttons out of one port.
+func readNativePad(n *Native, port uint16) byte {
 	n.Write(0x4016, 1)
 	n.Write(0x4016, 0)
 	var buttons byte
 	for bit := range 8 {
 		n.Advance(8)
-		buttons |= (n.Read(0x4016) & 1) << bit
+		buttons |= (n.Read(port) & 1) << bit
 	}
 
-	assert.Equal(t, byte(0xa5), buttons)
+	return buttons
 }
 
 func TestNativeAudio(t *testing.T) {

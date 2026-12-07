@@ -260,7 +260,7 @@ func (m *Machine) setButtons(ctx context.Context, controllerID int, buttons cont
 		device = m.sys.Bus.Controller2
 	}
 
-	device.SetButtonState(allControllerButtons, false)
+	device.SetButtonState(controller.AllButtons, false)
 	device.SetButtonState(buttons, true)
 	m.recordInput(controllerID, buttons)
 	if holdFrames == 0 {
@@ -268,7 +268,7 @@ func (m *Machine) setButtons(ctx context.Context, controllerID int, buttons cont
 	}
 
 	result, err := m.runFramesLocked(ctx, holdFrames, nil, timeout)
-	device.SetButtonState(allControllerButtons, false)
+	device.SetButtonState(controller.AllButtons, false)
 	m.recordInput(controllerID, 0)
 
 	return result, err

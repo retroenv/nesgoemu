@@ -20,6 +20,9 @@ const (
 	Down   Button = 0b0010_0000
 	Left   Button = 0b0100_0000
 	Right  Button = 0b1000_0000
+
+	// AllButtons contains the bits of all eight buttons.
+	AllButtons = A | B | Select | Start | Up | Down | Left | Right
 )
 
 // Controller represents a hardware controller.

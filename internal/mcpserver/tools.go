@@ -17,9 +17,6 @@ import (
 	"github.com/retroenv/retrogolib/mcp"
 )
 
-const allControllerButtons = controller.A | controller.B | controller.Select | controller.Start |
-	controller.Up | controller.Down | controller.Left | controller.Right
-
 // buttonNames maps a button name to its controller bit.
 var buttonNames = map[string]controller.Button{
 	"a":      controller.A,

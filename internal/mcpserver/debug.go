@@ -202,7 +202,7 @@ func (m *Machine) applyInputs(inputs []controllerInput, index int, frame uint64)
 			device = m.sys.Bus.Controller2
 		}
 
-		device.SetButtonState(allControllerButtons, false)
+		device.SetButtonState(controller.AllButtons, false)
 		device.SetButtonState(input.Buttons, true)
 		m.recordInput(input.Controller, input.Buttons)
 		index++
@@ -536,7 +536,7 @@ func applyEvent(sys *nes.System, event machineEvent) {
 		if err != nil {
 			return
 		}
-		device.SetButtonState(allControllerButtons, false)
+		device.SetButtonState(controller.AllButtons, false)
 		device.SetButtonState(buttons, true)
 
 	case eventPoke:

@@ -160,10 +160,14 @@ func (n *Native) KeyUp(key input.Key) {
 	setControllerKey(n.bus.Controller1, key, false)
 }
 
-// SetButtons replaces controller-one state for source-mode replay.
-func (n *Native) SetButtons(buttons byte) {
-	n.bus.Controller1.SetButtonState(controller.Button(0xff), false)
-	n.bus.Controller1.SetButtonState(controller.Button(buttons), true)
+// SetButtons1 replaces controller-one state, read through $4016, for source-mode replay.
+func (n *Native) SetButtons1(buttons byte) {
+	replaceButtons(n.bus.Controller1, controller.Button(buttons))
+}
+
+// SetButtons2 replaces controller-two state, read through $4017, for source-mode replay.
+func (n *Native) SetButtons2(buttons byte) {
+	replaceButtons(n.bus.Controller2, controller.Button(buttons))
 }
 
 // InspectRAM reads RAM without bus side effects or clock progress.

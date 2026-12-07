@@ -261,8 +261,7 @@ func applyInputEvents(sys *System, events []InputEvent, index int, frame uint64,
 			device = sys.Bus.Controller2
 		}
 
-		device.SetButtonState(controller.Button(0xff), false)
-		device.SetButtonState(event.Buttons, true)
+		replaceButtons(device, event.Buttons)
 		if applied != nil {
 			applied(event)
 		}

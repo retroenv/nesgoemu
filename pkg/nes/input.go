@@ -38,3 +38,9 @@ func setControllerKey(device bus.Controller, key input.Key, pressed bool) {
 		device.SetButtonState(button, pressed)
 	}
 }
+
+// replaceButtons releases all buttons of a device, then presses the given buttons.
+func replaceButtons(device bus.Controller, buttons controller.Button) {
+	device.SetButtonState(controller.AllButtons, false)
+	device.SetButtonState(buttons, true)
+}
