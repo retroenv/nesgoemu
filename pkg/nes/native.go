@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"io"
 
 	"github.com/retroenv/nesgoemu/pkg/apu"
 	"github.com/retroenv/nesgoemu/pkg/bus"
@@ -212,6 +213,37 @@ func (n *Native) AudioPaused() bool { return false }
 
 // DrainAudio returns the number of queued PCM sample frames read without clocking.
 func (n *Native) DrainAudio(buffer []byte) int { return n.apu.DrainSamples(buffer) }
+
+// SaveBattery writes the nonvolatile PRG-RAM of a battery-backed board. A
+// board without it writes nothing. Load the bytes into a new Native with
+// LoadBattery to model a power cycle.
+func (n *Native) SaveBattery(writer io.Writer) error {
+	mapper, ok := n.bus.Mapper.(bus.BatteryMapper)
+	backer, reportsBacking := n.bus.Mapper.(bus.BatteryBacker)
+	if !ok || (reportsBacking && !backer.BatteryBacked()) {
+		return nil
+	}
+	if err := mapper.SaveBattery(writer); err != nil {
+		return fmt.Errorf("saving battery: %w", err)
+	}
+
+	return nil
+}
+
+// LoadBattery replaces the nonvolatile PRG-RAM of a battery-backed board with
+// bytes that SaveBattery wrote. A board without it ignores the reader.
+func (n *Native) LoadBattery(reader io.Reader) error {
+	mapper, ok := n.bus.Mapper.(bus.BatteryMapper)
+	backer, reportsBacking := n.bus.Mapper.(bus.BatteryBacker)
+	if !ok || (reportsBacking && !backer.BatteryBacked()) {
+		return nil
+	}
+	if err := mapper.LoadBattery(reader); err != nil {
+		return fmt.Errorf("loading battery: %w", err)
+	}
+
+	return nil
+}
 
 // MustNewNative creates devices for fixed startup configuration and panics on error.
 //
