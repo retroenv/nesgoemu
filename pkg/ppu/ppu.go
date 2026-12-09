@@ -56,10 +56,13 @@ type PPU struct {
 	ticker           bus.PPUTicker           // optional mapper hook for each PPU cycle
 
 	chrReadObserver   observer.Group[CHRRead]
+	frameObserver     func(*screen.Frame) // optional receiver of each finished picture
 	vramWriteObserver VRAMWriteObserver
 	writeObserver     func(WriteEvent)
 
 	probe *frameProbe // optional frame capture
+
+	dotPhase uint8 // PPU dot counter modulo screen.DotPhases, for video signal filters
 }
 
 // New returns a new PPU.
@@ -81,6 +84,13 @@ func New(systemBus *bus.Bus) *PPU {
 // Palette returns the palette.
 func (p *PPU) Palette() bus.Palette {
 	return p.palette
+}
+
+// SetFrameObserver sets a function that receives the pixel values of each finished
+// picture. It runs on the goroutine that steps the PPU. The frame is valid until the
+// function returns. A nil function removes the observer.
+func (p *PPU) SetFrameObserver(observer func(*screen.Frame)) {
+	p.frameObserver = observer
 }
 
 // Frame returns the number of completed PPU frame periods.

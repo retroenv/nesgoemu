@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/retroenv/nesgoemu/pkg/ppu/renderstate"
+	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
 	"github.com/retroenv/retrogolib/arch/system/nes"
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 )
@@ -28,6 +29,7 @@ func (p *PPU) step() {
 	p.renderState.TickRendering(rendering)
 	cycle := p.renderState.Cycle()
 	scanLine := p.renderState.ScanLine()
+	p.advanceDotPhase(cycle, scanLine)
 	p.renderBackdrop(cycle, scanLine, rendering)
 
 	if p.ticker != nil {
@@ -53,6 +55,10 @@ func (p *PPU) step() {
 		// where the vertical blank NMI also occurs
 		p.screen.FinishRendering()
 		p.probeFinish()
+		if p.frameObserver != nil {
+			p.frameObserver(p.screen.Frame())
+		}
+
 		p.nmi.SetOccurred(true)
 
 	case renderstate.PreRenderScanline:
@@ -184,7 +190,7 @@ func (p *PPU) renderPixel() {
 	colorIndex = p.maskPaletteColor(colorIndex)
 	emphasis := p.emphasis()
 	y := p.renderState.ScanLine()
-	p.screen.SetPixel(x, y, p.displayColor(colorIndex, emphasis))
+	p.screen.SetPixel(x, y, colorIndex, emphasis, p.displayColor(colorIndex, emphasis))
 	p.probePixel(x, y, colorIndex, emphasis)
 }
 
@@ -205,6 +211,21 @@ func (p *PPU) renderBackdrop(cycle, scanLine int, rendering bool) {
 	x := cycle - 1
 	colorIndex := p.maskPaletteColor(p.palette.Read(address))
 	emphasis := p.emphasis()
-	p.screen.SetPixel(x, scanLine, p.displayColor(colorIndex, emphasis))
+	p.screen.SetPixel(x, scanLine, colorIndex, emphasis, p.displayColor(colorIndex, emphasis))
 	p.probeBackdrop(x, scanLine, colorIndex, emphasis)
+}
+
+// advanceDotPhase counts the PPU dots modulo 3 and records the count at the first
+// visible dot of each line. A PPU dot is 8 color generator clocks and a subcarrier
+// cycle is 12 clocks, so the subcarrier phase at a dot repeats every 3 dots.
+// https://www.nesdev.org/wiki/NTSC_video
+func (p *PPU) advanceDotPhase(cycle, scanLine int) {
+	p.dotPhase++
+	if p.dotPhase == screen.DotPhases {
+		p.dotPhase = 0
+	}
+
+	if cycle == renderstate.FirstVisibleDot && scanLine < Height {
+		p.screen.SetLinePhase(scanLine, p.dotPhase)
+	}
 }

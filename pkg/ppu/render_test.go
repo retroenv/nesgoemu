@@ -8,6 +8,7 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu/addressing"
 	ppumemory "github.com/retroenv/nesgoemu/pkg/ppu/memory"
 	"github.com/retroenv/nesgoemu/pkg/ppu/nametable"
+	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 	"github.com/retroenv/retrogolib/assert"
@@ -129,4 +130,46 @@ type recordNameTable struct {
 func (nt *recordNameTable) Read(address uint16) byte {
 	nt.addresses = append(nt.addresses, address)
 	return 0
+}
+
+func TestFrameObserverReceivesLinePhases(t *testing.T) {
+	p := newTestPPU()
+	var frames []screen.Frame
+	p.SetFrameObserver(func(frame *screen.Frame) {
+		frames = append(frames, *frame)
+	})
+
+	// Without rendering, a frame has 262 lines of 341 dots and no skipped dot.
+	const dotsPerFrame = 262 * 341
+	p.Step(3 * dotsPerFrame)
+	assert.Len(t, frames, 3)
+
+	for _, frame := range frames[1:] {
+		for line := 1; line < screen.Height; line++ {
+			// A line has 341 dots, and 341 modulo 3 is 2.
+			want := (frame.LinePhases[line-1] + 2) % screen.DotPhases
+			assert.Equal(t, want, frame.LinePhases[line], "line %d", line)
+		}
+	}
+
+	// A frame has 89342 dots, and 89342 modulo 3 is 2.
+	want := (frames[1].LinePhases[0] + 2) % screen.DotPhases
+	assert.Equal(t, want, frames[2].LinePhases[0])
+
+	p.SetFrameObserver(nil)
+	p.Step(dotsPerFrame)
+	assert.Len(t, frames, 3)
+}
+
+func TestBackdropPixelValue(t *testing.T) {
+	p := newTestPPU()
+	p.palette.Write(0, 0x16)
+	p.mask.Set(0xa0) // emphasis bits 7 and 5, rendering disabled
+	var frame screen.Frame
+	p.SetFrameObserver(func(finished *screen.Frame) {
+		frame = *finished
+	})
+
+	p.Step(2 * 262 * 341)
+	assert.Equal(t, screen.PixelValue(0x16, 5), frame.Pixels[100*screen.Width+100])
 }
