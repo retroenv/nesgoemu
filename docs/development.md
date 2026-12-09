@@ -55,6 +55,7 @@ Core NES hardware components:
 - **CPU** (`pkg/bus/cpu.go`): 6502 processor integration through retrogolib.
 - **PPU** (`pkg/ppu/`): Picture Processing Unit registers, memory, and rendering.
 - **APU** (`pkg/apu/`): Audio Processing Unit registers, sound channels, frame counter, and audio output.
+- **Display** (`pkg/display/`): GUI display filters.
 - **Bus** (`pkg/bus/`): System interconnect for CPU, PPU, controllers, mapper, and cartridge state.
 - **Mappers** (`pkg/mapper/`): Mapper construction, catalog selection, cartridge banking, and nametable mirroring.
 - **System** (`pkg/nes/`): Emulator startup, options, tracing, GUI toggle, and debugger setup.

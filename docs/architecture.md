@@ -20,6 +20,7 @@ writes into PRG, CHR, and nametable accesses.
 | `pkg/mapper/mapperbase` | Shared banking, hooks, and nametable support |
 | `pkg/mapper/mapperdb` | Mapper catalog and hardware-family implementations |
 | `pkg/ppu` | PPU registers, memory, palettes, nametables, sprites, tiles, and rendering |
+| `pkg/display` | GUI display filters: NTSC signal decoding, scanlines, and mask |
 | `pkg/apu` | APU registers, sound channels, frame counter, mixing, and audio output |
 | `pkg/controller` | Controller state and button mapping |
 | `pkg/nes/debugger` | HTTP access to CPU, mapper, palette, and nametable state |
