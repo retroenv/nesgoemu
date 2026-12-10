@@ -7,18 +7,19 @@
 [![License](https://img.shields.io/github/license/retroenv/nesgoemu)](LICENSE)
 ![LLM assisted: human reviewed](https://img.shields.io/badge/LLM%20assisted-human%20reviewed-6f42c1)
 
-A pure Go Nintendo Entertainment System emulator with SDL3 or SDL2 graphics and audio,
-headless execution, CPU tracing, and HTTP debugging.
+A Nintendo Entertainment System emulator written in Go, with a CRT display,
+sound, a headless mode, and debugging tools.
 
 ## Features
 
-* **NES emulation** - Emulates the CPU, graphics, controllers, memory, and common cartridge mappers
-* **Audio** - Emulates the APU sound channels and plays them through SDL3 or SDL2
+* **NES emulation** - Emulates the CPU, graphics, sound, controllers, and common cartridge mappers
 * **CRT display filters** - Shows scanlines and a color mask by default, with NTSC S-Video and composite modes
-* **Graphical and headless modes** - Runs interactively through SDL3 or SDL2, or without a window for automation
-* **Development tools** - Provides CPU tracing, execution control, and an HTTP debugger
-* **MCP server** - Drives the emulator headless from an AI agent over the Model Context Protocol
-* **Portable builds** - Builds without CGO for Linux, macOS, and Windows
+* **Battery saves** - Keeps the save data of battery-backed games in a `.sav` file next to the ROM
+* **Automatic SDL detection** - Uses SDL3 for the window and the sound, or SDL2 if SDL3 is not available
+* **Headless mode** - Runs without a window for tests, traces, and automation
+* **Development tools** - CPU tracing, execution control, an HTTP debugger, and debug printing from the ROM
+* **MCP server** - Lets an AI agent run the emulator over the Model Context Protocol
+* **Cross-platform** - Runs on Linux, macOS, and Windows
 
 ## Supported Mappers
 
@@ -72,35 +73,20 @@ documentation where available.
 
 ## Quick Start
 
-### Installation
-
-Download a binary for Linux, macOS, or Windows from
-[Releases](https://github.com/retroenv/nesgoemu/releases), or install from
-source with Go 1.25 or newer:
+Install with Go 1.25 or later. The window and the sound also need SDL, see the
+[install guide](docs/install.md).
 
 ```bash
 go install github.com/retroenv/nesgoemu/cmd/nesgoemu@latest
-```
-
-GUI mode requires SDL3 or SDL2 runtime libraries. It uses SDL3 first and SDL2 if SDL3 does not start. See the [GUI setup guide](docs/gui.md)
-for platform-specific installation instructions. Console mode does not require SDL.
-
-### Basic Usage
-
-Run an iNES ROM with the default graphical interface:
-
-```bash
 nesgoemu game.nes
 ```
 
-Run without the graphical interface:
+## Documentation
 
-```bash
-nesgoemu -c game.nes
-```
+| Page | Content |
+| --- | --- |
+| [Install](docs/install.md) | Install nesgoemu and SDL, troubleshooting |
+| [Usage](docs/usage.md) | Controls, options, display filters, audio, saves, run summary |
 
-See the [usage guide](docs/usage.md) for command-line options and controls,
-the [advanced usage guide](docs/advanced-usage.md) for tracing and debugging,
-the [debug printing guide](docs/debug-printing.md) for program text output,
-the [MCP server guide](docs/mcp.md) to control the emulator from an AI agent,
-and the [architecture guide](docs/architecture.md) for internals.
+For debugging tools and emulator development, see the
+[development guide](docs/development.md).
