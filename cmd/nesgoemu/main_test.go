@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/assert"
 	"github.com/retroenv/retrogolib/cli"
@@ -45,6 +46,7 @@ func TestEmulatorFlags(t *testing.T) {
 	assert.Equal(t, "colors.pal", options.Palette)
 	assert.Equal(t, "game.nes", positional.File)
 	assert.Equal(t, -1, options.Entrypoint)
+	assert.Equal(t, "crt", options.Filter)
 }
 
 func TestEmulatorOptionsRejectsMissingPalette(t *testing.T) {
@@ -52,6 +54,20 @@ func TestEmulatorOptionsRejectsMissingPalette(t *testing.T) {
 		Palette: filepath.Join(t.TempDir(), "missing.pal"),
 	}, cartridge.New(), "game.nes")
 	assert.ErrorIs(t, err, os.ErrNotExist)
+}
+
+func TestEmulatorOptionsRejectsUnknownFilter(t *testing.T) {
+	_, err := emulatorOptions(optionFlags{
+		Filter: "royale",
+	}, cartridge.New(), "game.nes")
+	assert.ErrorIs(t, err, display.ErrUnknownMode)
+}
+
+func TestEmulatorOptionsAcceptsFilter(t *testing.T) {
+	_, err := emulatorOptions(optionFlags{
+		Filter: "composite",
+	}, cartridge.New(), "game.nes")
+	assert.NoError(t, err)
 }
 
 func TestEmulateFileRejectsInvalidMapper128Layout(t *testing.T) {

@@ -14,6 +14,7 @@ headless execution, CPU tracing, and HTTP debugging.
 
 * **NES emulation** - Emulates the CPU, graphics, controllers, memory, and common cartridge mappers
 * **Audio** - Emulates the APU sound channels and plays them through SDL3 or SDL2
+* **CRT display filters** - Shows scanlines and a color mask by default, with NTSC S-Video and composite modes
 * **Graphical and headless modes** - Runs interactively through SDL3 or SDL2, or without a window for automation
 * **Development tools** - Provides CPU tracing, execution control, and an HTTP debugger
 * **MCP server** - Drives the emulator headless from an AI agent over the Model Context Protocol

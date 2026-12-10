@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 
 	"github.com/retroenv/nesgoemu/internal/mcpserver"
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/nes"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/retrogolib/app"
@@ -25,20 +26,26 @@ import (
 )
 
 // optionFlags holds the command-line options of the emulator.
+// The field order sets the order of the usage output.
 type optionFlags struct {
-	Features     bool   `flag:"features" usage:"print the hardware features that the program used when the emulator stops"`
-	NoSummary    bool   `flag:"no-summary" usage:"do not print the run summary when the emulator stops"`
+	Filter  string `flag:"filter" usage:"display filter: none, crt, svideo or composite" default:"crt"`
+	NoGui   bool   `flag:"c" usage:"console mode, disable GUI"`
+	Palette string `flag:"palette" usage:"RGB .pal file (192 or 1536 bytes)"`
+
+	AudioFrames uint64 `flag:"audio-frames" usage:"number of sample frames to record with -wav" default:"441000"`
+	NoAudio     bool   `flag:"m" usage:"mute audio output"`
+	WAV         string `flag:"wav" usage:"write deterministic audio to a new WAV file"`
+
+	Entrypoint int  `flag:"e" usage:"entrypoint to start the CPU" default:"-1"`
+	StopAt     int  `flag:"s" usage:"stop execution at address" default:"-1"`
+	Tracing    bool `flag:"t" usage:"print CPU tracing"`
+
 	Debug        bool   `flag:"d" usage:"start built-in webserver for debug mode"`
 	DebugAddress string `flag:"a" usage:"listening address for the debug server to use" default:"127.0.0.1:8080"`
-	Entrypoint   int    `flag:"e" usage:"entrypoint to start the CPU" default:"-1"`
-	NoGui        bool   `flag:"c" usage:"console mode, disable GUI"`
-	NoPrintf     bool   `flag:"no-printf" usage:"ignore program text output written to $401B and $401C"`
-	NoAudio      bool   `flag:"m" usage:"mute audio output"`
-	Palette      string `flag:"palette" usage:"RGB .pal file (192 or 1536 bytes)"`
-	StopAt       int    `flag:"s" usage:"stop execution at address" default:"-1"`
-	Tracing      bool   `flag:"t" usage:"print CPU tracing"`
-	WAV          string `flag:"wav" usage:"write deterministic audio to a new WAV file"`
-	AudioFrames  uint64 `flag:"audio-frames" usage:"number of sample frames to record with -wav" default:"441000"`
+
+	Features  bool `flag:"features" usage:"print the hardware features that the program used when the emulator stops"`
+	NoPrintf  bool `flag:"no-printf" usage:"ignore program text output written to $401B and $401C"`
+	NoSummary bool `flag:"no-summary" usage:"do not print the run summary when the emulator stops"`
 }
 
 // positionalArguments holds the positional command-line arguments.
@@ -152,6 +159,14 @@ func emulatorOptions(options optionFlags, cart *cartridge.Cartridge, input strin
 			return nil, err
 		}
 		opts = append(opts, nes.WithDisplayPalette(palette))
+	}
+
+	if options.Filter != "" {
+		filter, err := display.ParseMode(options.Filter)
+		if err != nil {
+			return nil, fmt.Errorf("parsing display filter: %w", err)
+		}
+		opts = append(opts, nes.WithDisplayFilter(filter))
 	}
 
 	if options.Debug {
