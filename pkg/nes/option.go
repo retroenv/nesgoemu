@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/retroenv/nesgoemu/pkg/bus"
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
@@ -26,6 +27,7 @@ type Options struct {
 	debug        bool
 	debugAddress string
 
+	displayFilter  display.Mode
 	displayPalette *ppu.DisplayPalette
 	noAudio        bool
 	noGui          bool
@@ -200,6 +202,12 @@ func WithDisabledPrintf() Option {
 // WithLogger sets the logger for the system. A nil logger disables logging.
 func WithLogger(logger *log.Logger) Option {
 	return func(opts *Options) { opts.logger = logger }
+}
+
+// WithDisplayFilter selects the display filter of the GUI. It does not change the
+// PPU image that frame captures, the debugger, and the MCP server use.
+func WithDisplayFilter(mode display.Mode) Option {
+	return func(opts *Options) { opts.displayFilter = mode }
 }
 
 // WithDisplayPalette sets the RGB display palette. It does not change palette RAM.

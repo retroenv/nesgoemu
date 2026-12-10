@@ -3,6 +3,7 @@ package nes
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"sync"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/retroenv/nesgoemu/pkg/apu"
 	"github.com/retroenv/nesgoemu/pkg/bus"
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/memory"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
@@ -33,7 +35,8 @@ type System struct {
 	Bus *bus.Bus
 
 	dimensions gui.Dimensions
-	guiInfo    *renderer.Info // Renderer of the started GUI, nil without GUI.
+	filter     *display.Filter // Display filter of the GUI, nil without a filter.
+	guiInfo    *renderer.Info  // Renderer of the started GUI, nil without GUI.
 
 	audioReady atomic.Bool    // Playback starts after the initial sample buffer is ready.
 	audioInfo  *renderer.Info // Renderer of the started audio output, nil without audio.
@@ -114,8 +117,12 @@ func NewSystem(opts *Options) (*System, error) {
 	return sys, nil
 }
 
-// Image returns the emulator screen to show.
+// Image returns the emulator screen to show. With a display filter, it returns
+// the newest filtered image.
 func (sys *System) Image() *image.RGBA {
+	if sys.filter != nil {
+		return sys.filter.Image()
+	}
 	return sys.Bus.PPU.Image()
 }
 
@@ -328,6 +335,41 @@ func (sys *System) setupGUI(backend gui.Backend) (func() (bool, error), func(), 
 	return render, cleanup, nil
 }
 
+// startDisplayFilter starts the display filter goroutine and sets the GUI dimensions
+// to the filter output. The PPU sends each finished frame to the filter. Call the
+// returned function after the emulator goroutine stops.
+func (sys *System) startDisplayFilter(ctx context.Context, mode display.Mode) (func(), error) {
+	device, ok := sys.Bus.PPU.(*ppu.PPU)
+	if !ok {
+		return nil, errors.New("display filter needs the emulator PPU")
+	}
+
+	filter, err := display.New(mode, device.DisplayColor)
+	if err != nil {
+		return nil, fmt.Errorf("creating display filter: %w", err)
+	}
+
+	sys.filter = filter
+	sys.dimensions = filterDimensions()
+	device.SetFrameObserver(filter.Submit)
+
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		filter.Run(ctx)
+	}()
+
+	stop := func() {
+		cancel()
+		<-done
+		device.SetFrameObserver(nil)
+		filter.Close()
+	}
+
+	return stop, nil
+}
+
 // clockCPUCycle selects a bus owner, clocks the devices, and completes a DMA
 // transfer. A false return value lets the CPU complete its own bus access.
 func (sys *System) clockCPUCycle(cycle cpu6502.BusCycle) bool {
@@ -400,6 +442,16 @@ func initializeMemory(systemBus *bus.Bus) (*memory.Memory, *cpu6502.Memory, erro
 	systemBus.OpenBus = systemMemory
 
 	return systemMemory, cpuMemory, nil
+}
+
+// filterDimensions returns the window dimensions for the display filter output.
+func filterDimensions() gui.Dimensions {
+	return gui.Dimensions{
+		ScaleFactor: 1,
+
+		Height: display.Height,
+		Width:  display.Width,
+	}
 }
 
 // nextFrameDeadline permits catch-up after short scheduling delays. A long

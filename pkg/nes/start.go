@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/nes/debugger"
 	"github.com/retroenv/retrogolib/audio"
 	"github.com/retroenv/retrogolib/gui"
@@ -23,6 +24,14 @@ func Start(ctx context.Context, options ...Option) error {
 	guiStarter := setupNoGui
 	if gui.Available() && !opts.noGui {
 		guiStarter = sys.setupGUI
+
+		if opts.displayFilter != display.ModeNone {
+			stopFilter, err := sys.startDisplayFilter(ctx, opts.displayFilter)
+			if err != nil {
+				return err
+			}
+			defer stopFilter()
+		}
 	}
 
 	var playback *audio.Playback
