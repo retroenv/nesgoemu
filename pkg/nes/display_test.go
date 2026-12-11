@@ -82,6 +82,43 @@ func TestStartAppliesDisplayFilter(t *testing.T) {
 	}
 }
 
+func TestNativeDisplayFilter(t *testing.T) {
+	device, err := NewNative(NativeOptions{
+		DisplayFilter: display.ModeCRT,
+	})
+	assert.NoError(t, err)
+	assert.Equal(t, filterDimensions(), device.Dimensions())
+
+	center := display.Height/2 - display.Height/2%display.Scale + 1
+	assert.Equal(t, uint8(0), device.Image().RGBAAt(display.Width/2, center).G)
+
+	// Without rendering, the PPU shows the backdrop color of palette RAM.
+	device.Write(0x2006, 0x3f)
+	device.Write(0x2006, 0x00)
+	device.Write(0x2007, 0x30)
+	device.Advance(3 * ntscCPUCyclesPerFrame)
+
+	// The first call after a finished frame shows it, without a wait.
+	img := device.Image()
+	assert.Equal(t, display.Width, img.Bounds().Dx())
+	assert.True(t, img.RGBAAt(display.Width/2, center).G > 0)
+	assert.Equal(t, img, device.Image())
+}
+
+func TestNativeWithoutDisplayFilter(t *testing.T) {
+	device, err := NewNative(NativeOptions{})
+	assert.NoError(t, err)
+	assert.Equal(t, 256, device.Dimensions().Width)
+	assert.Equal(t, 256, device.Image().Bounds().Dx())
+}
+
+func TestNativeRejectsUnknownDisplayFilter(t *testing.T) {
+	_, err := NewNative(NativeOptions{
+		DisplayFilter: display.Mode(9),
+	})
+	assert.ErrorIs(t, err, display.ErrUnknownMode)
+}
+
 // guiRecorder is a GUI renderer that records one picture and then stops.
 type guiRecorder struct {
 	dimensions gui.Dimensions

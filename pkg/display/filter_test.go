@@ -3,7 +3,6 @@ package display
 import (
 	"image"
 	"image/color"
-	"os"
 	"testing"
 	"time"
 
@@ -11,11 +10,6 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
 	"github.com/retroenv/retrogolib/assert"
 )
-
-func TestMain(m *testing.M) {
-	initTables()
-	os.Exit(m.Run())
-}
 
 func TestParseMode(t *testing.T) {
 	for _, mode := range []Mode{ModeNone, ModeCRT, ModeSVideo, ModeComposite} {
@@ -36,6 +30,18 @@ func TestParseMode(t *testing.T) {
 func TestNewRejectsModeNone(t *testing.T) {
 	_, err := New(ModeNone, defaultColor)
 	assert.ErrorIs(t, err, ErrUnknownMode)
+}
+
+func TestNewSynchronousProcessesOnCaller(t *testing.T) {
+	f, err := NewSynchronous(ModeCRT, defaultColor)
+	assert.NoError(t, err)
+
+	f.Submit(flatFrame(0x30))
+	f.Process()
+
+	column := Width/2 - Width/2%channels
+	row := Height/2 - Height/2%Scale + 1
+	assert.True(t, f.Image().RGBAAt(column, row).G > 0)
 }
 
 func TestRenderWhiteAndBlack(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/apu"
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/nesgoemu/pkg/controller"
+	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/memory"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
@@ -36,6 +37,10 @@ type NativeOptions struct {
 	Battery byte
 	// NES2 supplies board RAM sizes for mappers that read them.
 	NES2 *cartridge.NES2Metadata
+
+	// DisplayFilter selects a filter for the Image output. The zero value shows
+	// the PPU picture without a filter.
+	DisplayFilter display.Mode
 }
 
 type nativeClock struct {
@@ -54,6 +59,8 @@ type Native struct {
 	apu    *apu.APU
 	dma    dmaController
 	clock  nativeClock
+
+	filter *display.Filter // Filter of the Image output, nil without a filter.
 }
 
 // NewNative creates devices from a board and assets without loading a ROM file.
@@ -91,7 +98,18 @@ func NewNative(opts NativeOptions) (*Native, error) {
 	b.DMA = &n.dma
 	n.apu = apu.New(b)
 	b.APU = n.apu
-	b.PPU = ppu.New(b)
+	video := ppu.New(b)
+	b.PPU = video
+
+	if opts.DisplayFilter != display.ModeNone {
+		filter, err := display.NewSynchronous(opts.DisplayFilter, video.DisplayColor)
+		if err != nil {
+			return nil, fmt.Errorf("creating display filter: %w", err)
+		}
+
+		video.SetFrameObserver(filter.Submit)
+		n.filter = filter
+	}
 
 	return n, nil
 }
@@ -136,11 +154,24 @@ func (n *Native) Cycles() uint64 { return n.clock.cycles }
 // Frame returns the device frame counter.
 func (n *Native) Frame() uint64 { return n.bus.PPU.Frame() }
 
-// Image returns the live framebuffer for the synchronous renderer.
-func (n *Native) Image() *image.RGBA { return n.bus.PPU.Image() }
+// Image returns the picture for the synchronous renderer. Without a display filter,
+// it is the live framebuffer. With a filter, Image filters the last finished frame
+// on the calling goroutine, so Native needs no filter goroutine and no close.
+func (n *Native) Image() *image.RGBA {
+	if n.filter == nil {
+		return n.bus.PPU.Image()
+	}
 
-// Dimensions returns the NES display dimensions.
+	n.filter.Process()
+	return n.filter.Image()
+}
+
+// Dimensions returns the window dimensions for the Image output.
 func (n *Native) Dimensions() gui.Dimensions {
+	if n.filter != nil {
+		return filterDimensions()
+	}
+
 	return gui.Dimensions{
 		Width:       screen.Width,
 		Height:      screen.Height,

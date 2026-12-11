@@ -145,6 +145,8 @@ type decodeWindows struct {
 }
 
 func newSignalTables() *signalTables {
+	initTables()
+
 	tables := &signalTables{}
 	for pixel := range screen.PixelValues {
 		value := uint16(pixel)

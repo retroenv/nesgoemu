@@ -9,6 +9,8 @@ import (
 )
 
 func TestPixelWeightsAreNormalized(t *testing.T) {
+	initTables()
+
 	for position, weights := range pixelWeights {
 		var sum float32
 		for _, weight := range weights {
@@ -22,6 +24,8 @@ func TestPixelWeightsAreNormalized(t *testing.T) {
 }
 
 func TestScanWeights(t *testing.T) {
+	initTables()
+
 	// The center row of a line has the full weight of the line.
 	assert.Equal(t, float32(1), scanWeights[1][1])
 
@@ -33,6 +37,8 @@ func TestScanWeights(t *testing.T) {
 }
 
 func TestMaskRowLetsOneChannelThrough(t *testing.T) {
+	initTables()
+
 	for column := range Width {
 		for channel := range channels {
 			want := float32(maskDark) * brightBoost
@@ -45,6 +51,8 @@ func TestMaskRowLetsOneChannelThrough(t *testing.T) {
 }
 
 func TestBrightBoostKeepsMeanLight(t *testing.T) {
+	initTables()
+
 	// The scanlines keep about 75% of the light and the mask keeps 5/6.
 	assert.True(t, math.Abs(float64(brightBoost)-1.594) < 0.01, "boost %f", brightBoost)
 
@@ -62,6 +70,8 @@ func TestBrightBoostKeepsMeanLight(t *testing.T) {
 // TestBrightBoostClipping checks the clip level and the light of white that the
 // brightBoost comment gives.
 func TestBrightBoostClipping(t *testing.T) {
+	initTables()
+
 	// The brightest output row has the scan weight 1 and the gain maskLight.
 	clipLinear := 1 / (maskLight * brightBoost)
 	clipByte := linearToSRGB(float64(clipLinear)) * 255
@@ -102,6 +112,8 @@ func flatRow(value float32) []float32 {
 }
 
 func TestEncodeLinear(t *testing.T) {
+	initTables()
+
 	assert.Equal(t, uint8(0), encodeLinear(-1))
 	assert.Equal(t, uint8(0), encodeLinear(0))
 	assert.Equal(t, uint8(255), encodeLinear(1))

@@ -116,6 +116,12 @@ func New(mode Mode, colors ColorFunc) (*Filter, error) {
 	return newFilter(mode, colors, min(runtime.GOMAXPROCS(0), maxWorkers))
 }
 
+// NewSynchronous returns a filter that processes frames on the calling goroutine.
+// It starts no goroutines, so use Process to filter frames.
+func NewSynchronous(mode Mode, colors ColorFunc) (*Filter, error) {
+	return newFilter(mode, colors, 1)
+}
+
 // Close stops the worker goroutines of the filter. Do not use the filter after
 // Close. Call Close after Run returns.
 func (f *Filter) Close() {
