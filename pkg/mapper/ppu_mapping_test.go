@@ -9,11 +9,12 @@ import (
 
 func TestPPUMappingThroughMapperConstruction(t *testing.T) {
 	tests := []struct {
-		name   string
+		name string
+
+		banks  [8]int
 		id     uint16
 		ram    bool
 		writes [][2]uint16
-		banks  [8]int
 	}{
 		{name: "NROM", id: testMapperNROM, banks: [8]int{0, 1, 2, 3, 4, 5, 6, 7}},
 		{name: "CNROM", id: testMapperCNROM, writes: [][2]uint16{{0x8000, 1}}, banks: [8]int{8, 9, 10, 11, 12, 13, 14, 15}},

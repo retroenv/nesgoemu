@@ -250,8 +250,9 @@ func TestRootsAcceptRootThatIsASymbolicLink(t *testing.T) {
 
 func TestParseTimeoutLimits(t *testing.T) {
 	tests := []struct {
+		name string
+
 		input   string
-		name    string
 		want    time.Duration
 		wantErr bool
 	}{
@@ -434,8 +435,9 @@ func TestInvalidArgumentsAreRejected(t *testing.T) {
 
 // invalidArgumentTests lists tool calls with invalid arguments and the expected error text.
 var invalidArgumentTests = []struct {
-	args map[string]any
 	name string
+
+	args map[string]any
 	tool string
 	want string
 }{

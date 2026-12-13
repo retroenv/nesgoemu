@@ -22,7 +22,8 @@ const summaryFieldFormat = "  %-11s %s"
 // The features are sorted: the used features come first, and each part is in
 // alphabetical order of the feature names.
 type FeatureGroup struct {
-	Name     string
+	Name string
+
 	Features []feature.Usage
 }
 
@@ -31,20 +32,20 @@ type Summary struct {
 	MapperID   uint16
 	MapperName string
 
+	HasSubmapper bool
 	// Submapper is the NES 2.0 submapper number. HasSubmapper is false for an
 	// iNES 1 header, which has no submapper field.
-	Submapper    byte
-	HasSubmapper bool
+	Submapper byte
 
-	PrgROMSize int
-	ChrROMSize int
-	PrgRAMSize int
-	ChrRAMSize int
-	MirrorMode cartridge.MirrorMode
 	Battery    bool
+	ChrRAMSize int
+	ChrROMSize int
+	MirrorMode cartridge.MirrorMode
+	PrgRAMSize int
+	PrgROMSize int
 
-	GUI   *renderer.Info // Renderer of the GUI, nil when the run had no GUI.
 	Audio *renderer.Info // Renderer of the audio output, nil when the run had no audio output.
+	GUI   *renderer.Info // Renderer of the GUI, nil when the run had no GUI.
 
 	Groups []FeatureGroup
 }

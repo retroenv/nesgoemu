@@ -134,8 +134,8 @@ func (mapper *testMapper) Read(address uint16) byte {
 type spriteExtTestMapper struct {
 	bus.Mapper
 	indices     []int
-	sizes       []int
 	readIndices []int
+	sizes       []int
 }
 
 func (m *spriteExtTestMapper) SetActiveSpriteExt(index, size int) {

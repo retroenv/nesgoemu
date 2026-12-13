@@ -367,8 +367,8 @@ func tick(m *mapperMMC3, dots int) {
 
 // lineDriver drives PPU bus transactions at absolute PPU dot positions.
 type lineDriver struct {
-	ticks int
 	m     *mapperMMC3
+	ticks int
 }
 
 // step ticks the PPU up to and including the given dot, like the PPU does

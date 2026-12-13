@@ -28,10 +28,10 @@ type Noise struct {
 	envelope *envelope.Envelope
 	length   *lengthcounter.LengthCounter
 
-	timer   uint16
 	counter uint16
-	shift   uint16
 	mode    bool
+	shift   uint16
+	timer   uint16
 }
 
 // Snapshot reports the decoded channel state without bus effects.

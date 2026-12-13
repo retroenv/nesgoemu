@@ -29,9 +29,9 @@ func TestNewRejectsInvalidPRGBanks(t *testing.T) {
 func TestNewRejectsGTROMWithCHRROM(t *testing.T) {
 	// GTROM used to accept CHR ROM and modify it through the CHR RAM write path.
 	cart := &cartridge.Cartridge{
+		CHR:    make([]byte, testDefaultCHRROMSize),
 		Mapper: testMapperGTROM,
 		PRG:    make([]byte, testDefaultPRGROMSize),
-		CHR:    make([]byte, testDefaultCHRROMSize),
 	}
 	m, err := New(mappertest.NewBus(cart))
 	assert.Error(t, err)
@@ -42,12 +42,12 @@ func TestNewRejectsInvalidRAMMetadata(t *testing.T) {
 	for _, id := range []uint16{testMapperNROM, testMapperMMC3, testMapperRainbow, testMapperMXM} {
 		cart := &cartridge.Cartridge{
 			Mapper: id,
-			PRG:    make([]byte, testDefaultPRGROMSize),
 			NES2: &cartridge.NES2Metadata{
 				RAMSizes: cartridge.RAMSizes{
 					PRGVolatile: -1,
 				},
 			},
+			PRG: make([]byte, testDefaultPRGROMSize),
 		}
 		m, err := New(mappertest.NewBus(cart))
 		assert.Error(t, err)

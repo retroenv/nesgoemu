@@ -8,15 +8,16 @@ import (
 
 func TestWriteSelectsPeriodFromTable(t *testing.T) {
 	tests := []struct {
-		name     string
-		value    byte
+		name string
+
 		expected uint16
+		value    byte
 	}{
-		{"index 0", 0x00, 2},
-		{"index 1", 0x01, 4},
-		{"index 5", 0x05, 48},
-		{"index 8", 0x08, 101},
-		{"index 15", 0x0f, 2034},
+		{"index 0", 2, 0x00},
+		{"index 1", 4, 0x01},
+		{"index 5", 48, 0x05},
+		{"index 8", 101, 0x08},
+		{"index 15", 2034, 0x0f},
 	}
 
 	for _, tt := range tests {

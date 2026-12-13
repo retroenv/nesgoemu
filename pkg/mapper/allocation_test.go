@@ -19,10 +19,11 @@ const (
 
 func BenchmarkConstructionRAM(b *testing.B) {
 	for _, test := range []struct {
-		name    string
+		name string
+
+		chrSize int
 		id      uint16
 		prgSize int
-		chrSize int
 	}{
 		{
 			name:    "Camerica",

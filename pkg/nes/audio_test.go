@@ -115,15 +115,16 @@ func TestAudioWorkerPreservesPCM(t *testing.T) {
 
 func TestAudioEnabled(t *testing.T) {
 	tests := []struct {
-		name     string
+		name string
+
+		expected bool
 		options  *Options
 		renderer bool
-		expected bool
 	}{
-		{"gui mode", NewOptions(), true, true},
-		{"without renderer", NewOptions(), false, false},
-		{"console mode", NewOptions(WithDisabledGUI()), true, false},
-		{"muted", NewOptions(WithDisabledAudio()), true, false},
+		{"gui mode", true, NewOptions(), true},
+		{"without renderer", false, NewOptions(), false},
+		{"console mode", false, NewOptions(WithDisabledGUI()), true},
+		{"muted", false, NewOptions(WithDisabledAudio()), true},
 	}
 
 	for _, tt := range tests {

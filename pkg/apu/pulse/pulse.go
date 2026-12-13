@@ -31,10 +31,10 @@ type Pulse struct {
 	length   *lengthcounter.LengthCounter
 	sweep    *sweep.Sweep
 
+	counter  uint16
 	duty     byte
 	sequence byte
 	timer    uint16
-	counter  uint16
 }
 
 // Snapshot reports the decoded channel state without bus effects.

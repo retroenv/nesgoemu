@@ -296,8 +296,9 @@ func TestScreenResource(t *testing.T) {
 
 func TestAddressAcceptsForms(t *testing.T) {
 	tests := []struct {
+		name string
+
 		input string
-		name  string
 		want  Address
 	}{
 		{

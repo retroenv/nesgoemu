@@ -19,8 +19,9 @@ import (
 )
 
 type cdlMappingMapper struct {
-	mapped bool
 	bus.Mapper
+
+	mapped  bool
 	mapping bus.GraphicsMapping
 }
 

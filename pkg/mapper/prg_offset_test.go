@@ -10,10 +10,11 @@ import (
 
 func TestPRGROMOffsetBankSwitching(t *testing.T) {
 	tests := []struct {
-		name   string
+		name string
+
 		id     uint16
-		writes [][2]uint16
 		want   [4]int
+		writes [][2]uint16
 	}{
 		{name: "NROM", id: testMapperNROM, want: [4]int{0, 0x2000, 0x4000, 0x6000}},
 		{name: "CNROM", id: testMapperCNROM, writes: [][2]uint16{{0x8000, 1}}, want: [4]int{0, 0x2000, 0x4000, 0x6000}},

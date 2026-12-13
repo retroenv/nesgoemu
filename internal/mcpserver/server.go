@@ -57,7 +57,8 @@ const handleIDBytes = 12
 
 // Options configures the MCP server.
 type Options struct {
-	Name    string
+	Name string
+
 	Version string
 
 	MachineTTL  time.Duration

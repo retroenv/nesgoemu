@@ -183,7 +183,8 @@ var names = [count]string{
 type Usage struct {
 	ID   ID     `json:"id"`
 	Name string `json:"name"`
-	Used bool   `json:"used"`
+
+	Used bool `json:"used"`
 }
 
 // User reports the supported features of a component and their usage.

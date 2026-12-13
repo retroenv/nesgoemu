@@ -34,8 +34,8 @@ func TestPPUDotsWithoutMapperTiming(t *testing.T) {
 
 type timingTestMapper struct {
 	bus.Mapper
-	enabled   int
 	cycles    []int
+	enabled   int
 	rendering []bool
 }
 

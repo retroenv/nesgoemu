@@ -93,17 +93,17 @@ type statusFlagGetter interface {
 // printfWriter collects characters and writes one complete line at a time.
 // It formats the value records that the program writes to PrintValueAddress.
 type printfWriter struct {
-	target io.Writer
 	memory *Memory
+	target io.Writer
 
 	line []byte
 
+	arguments []byte
 	directive []byte
+	hasVerb   bool
+	missing   int
 	valueType byte
 	verb      byte
-	hasVerb   bool
-	arguments []byte
-	missing   int
 }
 
 // write handles a write to an address in the unmapped range $4018 to $401F.

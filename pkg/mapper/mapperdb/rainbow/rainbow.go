@@ -42,55 +42,55 @@ type Mapper struct {
 	// PRG banking: high banks cover $8000-$FFFF, low banks cover $6000-$7FFF.
 	// Each 16-bit register combines upper (written via $4108-$410F / $4106-$4107)
 	// and lower (written via $4118-$411F / $4116-$4117) bytes.
-	prgMode    byte
-	prgRAMMode byte
 	highBanks  [prgHighBankCount]uint16 // $8000-$FFFF: registers $4108-$410F/$4118-$411F
 	lowBanks   [prgLowBankCount]uint16  // $6000-$7FFF: registers $4106-$4107/$4116-$4117
+	prgMode    byte
+	prgRAMMode byte
 
 	// CHR banking.
+	chrBanks      [chrBankCount]uint16 // combined upper ($4130-$413F) + lower ($4140-$414F)
 	chrMode       byte
 	chrSource     byte
 	spriteExtMode bool
 	windowEnabled bool
-	chrBanks      [chrBankCount]uint16 // combined upper ($4130-$413F) + lower ($4140-$414F)
 
-	prgFlash flash
 	chrFlash flash
-	prgROM   []byte
-	prgRAM   []byte
-	chrROM   []byte
 	chrRAM   []byte
+	chrROM   []byte
+	prgFlash flash
+	prgRAM   []byte
+	prgROM   []byte
 
-	fpgaRAM        [fpgaRAMSize]byte
-	fpgaBankSelect byte
 	fpgaAutoAddr   uint16
 	fpgaAutoInc    byte
+	fpgaBankSelect byte
+	fpgaRAM        [fpgaRAMSize]byte
 
+	fillAttr  byte
+	fillTile  byte
 	ntBank    [ntSlotCount]byte
 	ntControl [ntSlotCount]byte
-	fillTile  byte
-	fillAttr  byte
 
+	cycleIRQ cycleIRQState
 	ppuBus   ppuBusState
 	scanIRQ  scanlineIRQState
-	cycleIRQ cycleIRQState
 
-	nmiVectorEnabled bool
+	irqAddr          uint16
 	irqVectorEnabled bool
 	nmiAddr          uint16
-	irqAddr          uint16
+	nmiVectorEnabled bool
 
-	spriteBankLower [spriteCount]byte
-	spriteBankUpper byte
-	oamSlowPage     byte
-	oamExtPage      byte
-	oamLimit        byte
 	oamCode         [oamRoutineSize]byte
 	oamCodeLocked   bool
+	oamExtPage      byte
+	oamLimit        byte
+	oamSlowPage     byte
+	spriteBankLower [spriteCount]byte
+	spriteBankUpper byte
 
-	windowSplitRegs [windowSplitRegisterCount]byte // $4170-$4175
 	ppuCycle        int                            // last PPU cycle from TickPPU, used for window routing
 	ppuScanLine     int                            // last PPU scanline from TickPPU, used for window routing
+	windowSplitRegs [windowSplitRegisterCount]byte // $4170-$4175
 
 	bgExtModeOffset byte // $4121
 
@@ -101,10 +101,10 @@ type Mapper struct {
 	bgTileSlotIdx     int    // nametable slot index of the most recently cached tile fetch
 	bgTileSlotOffset  uint16 // tile offset within bgTileSlotIdx for the cached fetch
 
+	esp           espState
 	espEnabled    bool
 	wifiIrqEnable bool
 	wifiRegs      [espRegisterCount]byte // $4190-$4194
-	esp           espState
 
 	audio audioState
 }

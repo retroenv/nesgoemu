@@ -44,29 +44,29 @@ func (d *Debugger) cpuPause(_ http.ResponseWriter, _ *http.Request) {
 }
 
 type cpuFlags struct {
-	C hexByte `json:"c"`
-	Z hexByte `json:"z"`
-	I hexByte `json:"i"`
-	D hexByte `json:"d"`
 	B hexByte `json:"b"`
-	V hexByte `json:"v"`
+	C hexByte `json:"c"`
+	D hexByte `json:"d"`
+	I hexByte `json:"i"`
 	N hexByte `json:"n"`
+	V hexByte `json:"v"`
+	Z hexByte `json:"z"`
 }
 
 type cpuState struct {
 	A          hexByte       `json:"a"`
-	X          hexByte       `json:"x"`
-	Y          hexByte       `json:"y"`
-	PC         hexWord       `json:"pc"`
-	SP         hexByte       `json:"sp"`
 	Cycles     hexQword      `json:"cycles"`
 	Flags      cpuFlags      `json:"flags"`
 	Interrupts cpuInterrupts `json:"interrupts"`
+	PC         hexWord       `json:"pc"`
+	SP         hexByte       `json:"sp"`
+	X          hexByte       `json:"x"`
+	Y          hexByte       `json:"y"`
 }
 
 type cpuInterrupts struct {
-	NMI cpuInterruptState `json:"nmi"`
 	IRQ cpuInterruptState `json:"irq"`
+	NMI cpuInterruptState `json:"nmi"`
 }
 
 type cpuInterruptState struct {

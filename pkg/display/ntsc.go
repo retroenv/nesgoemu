@@ -138,10 +138,10 @@ type ntscDecoder struct {
 // decodeWindows holds the luma and chroma filter windows of one output column of
 // a pixel, in samples from the start of the pixel.
 type decodeWindows struct {
-	widths      decodeWidths
-	lumaStart   int
 	chromaStart int
+	lumaStart   int
 	svideo      bool
+	widths      decodeWidths
 }
 
 func newSignalTables() *signalTables {

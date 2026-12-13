@@ -147,9 +147,9 @@ func TestObserveFramesDoNotChangeEmulation(t *testing.T) {
 	type result struct {
 		cycles uint64
 		frame  uint64
-		pc     uint16
 		image  [32]byte
 		oam    [256]byte
+		pc     uint16
 		ram    [0x20]byte
 	}
 	run := func(observe bool) result {

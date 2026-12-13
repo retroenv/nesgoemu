@@ -138,25 +138,25 @@ func (m *Mapper) updateIRQStatus() {
 }
 
 type scanlineIRQState struct {
-	enabled     bool
-	pending     bool
-	readyToFire bool  // latch matched; IRQ fires at dot offset
-	latch       byte  // target scanline (8-bit)
-	offset      byte  // dot offset (1-170)
-	inFrame     bool  // true during rendering scanlines (0-239)
-	inHBlank    bool  // true when dot >= 256
-	jitter      byte  // M2 cycles since last IRQ
 	counter     int16 // current rendering scanline
+	enabled     bool
+	inFrame     bool // true during rendering scanlines (0-239)
+	inHBlank    bool // true when dot >= 256
+	jitter      byte // M2 cycles since last IRQ
+	latch       byte // target scanline (8-bit)
+	offset      byte // dot offset (1-170)
+	pending     bool
+	readyToFire bool // latch matched; IRQ fires at dot offset
 }
 
 type cycleIRQState struct {
-	lineActive     bool
-	parityReset    bool
-	parity         byte
-	enabled        bool
-	pending        bool
-	counter        uint16
-	reloadValue    uint16
-	enableAfterAck bool // auto-reload after acknowledge
 	ackOn4011      bool // reading $4011 auto-acknowledges
+	counter        uint16
+	enableAfterAck bool // auto-reload after acknowledge
+	enabled        bool
+	lineActive     bool
+	parity         byte
+	parityReset    bool
+	pending        bool
+	reloadValue    uint16
 }

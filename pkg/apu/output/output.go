@@ -39,13 +39,13 @@ type Stage struct {
 	highPass2 *filter.HighPass
 	lowPass   *filter.LowPass
 
-	ring []int16
 	head int
-	tail int
+	ring []int16
 	size int
+	tail int
 
-	produced uint64
 	dropped  uint64
+	produced uint64
 	silence  uint64
 
 	mu sync.Mutex
@@ -53,12 +53,12 @@ type Stage struct {
 
 // Stats reports sample frames produced, queued, dropped, or replaced by silence.
 type Stats struct {
+	// Dropped is the number of frames removed because the queue was full.
+	Dropped uint64
 	// Produced is the total number of generated frames.
 	Produced uint64
 	// Queued is the number of frames that wait for playback.
 	Queued int
-	// Dropped is the number of frames removed because the queue was full.
-	Dropped uint64
 	// Silence is the number of playback frames supplied from an empty queue.
 	Silence uint64
 }

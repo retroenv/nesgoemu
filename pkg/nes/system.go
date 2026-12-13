@@ -38,14 +38,14 @@ type System struct {
 	filter     *display.Filter // Display filter of the GUI, nil without a filter.
 	guiInfo    *renderer.Info  // Renderer of the started GUI, nil without GUI.
 
-	audioReady atomic.Bool    // Playback starts after the initial sample buffer is ready.
 	audioInfo  *renderer.Info // Renderer of the started audio output, nil without audio.
+	audioReady atomic.Bool    // Playback starts after the initial sample buffer is ready.
 
+	cpuPreHook   cpu6502.PreExecutionHook
+	cpuStackHook cpu6502.StackEventHook
 	hookMu       sync.Mutex              // Guards the modification of the hook set.
 	hooks        atomic.Pointer[hookSet] // Runtime hooks, nil when none are installed.
 	hookSeq      uint64                  // Allocates runtime hook identifiers.
-	cpuPreHook   cpu6502.PreExecutionHook
-	cpuStackHook cpu6502.StackEventHook
 
 	dmaReadActive bool
 	readCycle     cpu6502.BusCycle

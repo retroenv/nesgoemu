@@ -190,7 +190,8 @@ func gameFrame() *screen.Frame {
 // BenchmarkStages measures each stage for a full frame on one goroutine.
 func BenchmarkStages(b *testing.B) {
 	for _, input := range []struct {
-		name  string
+		name string
+
 		frame *screen.Frame
 	}{
 		{"noise", benchmarkFrame()},

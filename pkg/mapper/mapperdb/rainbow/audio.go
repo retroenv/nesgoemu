@@ -38,8 +38,8 @@ const (
 
 // ExpansionAudioWrite is one cycle-stamped Rainbow audio-register write.
 type ExpansionAudioWrite struct {
-	Cycle   uint64
 	Address uint16
+	Cycle   uint64
 	Value   byte
 }
 

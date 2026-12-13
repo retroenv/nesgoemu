@@ -47,8 +47,8 @@ type PPUMappingInspector interface {
 
 // GraphicsPage identifies a physical 1 KiB memory page.
 type GraphicsPage struct {
-	Memory GraphicsMemory
 	Index  uint32
+	Memory GraphicsMemory
 }
 
 // GraphicsEvent describes an upload, a visible nametable fetch, or a CHR mapping.
@@ -56,9 +56,9 @@ type GraphicsPage struct {
 // slot for fetches or the PPU start address for CHR mappings.
 type GraphicsEvent struct {
 	Kind   GraphicsEventKind
+	Offset uint16
 	Page   GraphicsPage
 	Slot   uint16
-	Offset uint16
 }
 
 // MapperGraphicsObserver is an optional mapper graphics event source.

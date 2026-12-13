@@ -11,11 +11,11 @@ import (
 
 // Envelope provides a decreasing volume level with an optional loop.
 type Envelope struct {
-	start    bool
-	divider  byte
-	decay    byte
-	loop     bool
 	constant bool
+	decay    byte
+	divider  byte
+	loop     bool
+	start    bool
 	volume   byte
 }
 

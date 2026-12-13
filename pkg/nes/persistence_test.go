@@ -132,21 +132,21 @@ func TestRendererWaitsForCPUShutdown(t *testing.T) {
 
 type testBatteryMapper struct {
 	plainMapper
-	value        byte
 	saveErr      error
+	value        byte
 	volatileOnly bool
 }
 
 type memoryBatteryFiles struct {
-	data  map[string][]byte
 	calls int
+	data  map[string][]byte
 }
 
 type memoryBatteryFile struct {
 	bytes.Buffer
+	closed bool
 	files  *memoryBatteryFiles
 	name   string
-	closed bool
 }
 
 func (mapper *testBatteryMapper) BatteryBacked() bool { return !mapper.volatileOnly }

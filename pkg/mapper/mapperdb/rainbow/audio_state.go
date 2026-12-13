@@ -1,32 +1,32 @@
 package rainbow
 
 type audioPulse struct {
-	period   uint16
-	timer    uint16
-	sequence byte
 	duty     byte
-	volume   byte
-	mode     bool
 	enabled  bool
+	mode     bool
+	period   uint16
+	sequence byte
+	timer    uint16
+	volume   byte
 }
 
 type audioSaw struct {
-	period      uint16
-	timer       uint16
-	rate        byte
-	step        byte
 	accumulator byte
 	enabled     bool
+	period      uint16
+	rate        byte
+	step        byte
+	timer       uint16
 }
 
 type audioState struct {
+	cycle         uint64
+	masterVolume  byte
+	observer      func(ExpansionAudioWrite)
+	outputControl byte
 	pulse1        audioPulse
 	pulse2        audioPulse
 	saw           audioSaw
-	outputControl byte
-	masterVolume  byte
-	cycle         uint64
-	observer      func(ExpansionAudioWrite)
 }
 
 func (p *audioPulse) clock() {

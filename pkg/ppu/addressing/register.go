@@ -6,9 +6,9 @@ package addressing
 type register struct {
 	CoarseX    uint16 // 0000 0000 0001 1111
 	CoarseY    uint16 // 0000 0011 1110 0000
+	FineY      uint16 // 0111 0000 0000 0000
 	NameTableX uint16 // 0000 0100 0000 0000
 	NameTableY uint16 // 0000 1000 0000 0000
-	FineY      uint16 // 0111 0000 0000 0000
 	Unused     uint16 // 1000 0000 0000 0000
 }
 

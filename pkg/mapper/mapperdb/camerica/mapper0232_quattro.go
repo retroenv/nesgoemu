@@ -53,9 +53,9 @@ func NewQuattro(base *mapperbase.Base) (bus.Mapper, error) {
 type mapper232 struct {
 	*mapperbase.Base
 
+	aladdin bool
 	block   int
 	page    int
-	aladdin bool
 }
 
 // SnapshotFormat identifies the direct mapper state format.

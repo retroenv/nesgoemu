@@ -150,6 +150,6 @@ func (m *Mapper) validStateOAM() bool {
 }
 
 type stateHeader struct {
-	Version int
 	ROM     [romHashSize]byte
+	Version int
 }

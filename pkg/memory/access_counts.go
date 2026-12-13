@@ -7,15 +7,15 @@ import "github.com/retroenv/retrogolib/arch/system/nes/register"
 // DMA transfer makes, including the repeated reads of a halted CPU. The
 // writes of an OAM transfer go to the PPU directly and are not counted.
 type AccessCounts struct {
+	DMAReads uint64
 	Reads    uint64
 	Writes   uint64
-	DMAReads uint64
 
+	// OAMDMAWrites counts CPU writes to the OAM DMA register $4014.
+	OAMDMAWrites uint64
 	// PPUWrites counts CPU writes to the PPU registers $2000-$2007 and their
 	// mirrors, indexed by the register number 0-7.
 	PPUWrites [8]uint64
-	// OAMDMAWrites counts CPU writes to the OAM DMA register $4014.
-	OAMDMAWrites uint64
 }
 
 // PPURegisterWrites returns the sum of PPUWrites and OAMDMAWrites.

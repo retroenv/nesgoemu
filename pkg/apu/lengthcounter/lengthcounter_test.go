@@ -8,15 +8,16 @@ import (
 
 func TestLoadTable(t *testing.T) {
 	tests := []struct {
-		name     string
-		value    byte
+		name string
+
 		expected byte
+		value    byte
 	}{
-		{"index 0", 0x00, 10},
-		{"index 1", 0x08, 254},
-		{"index 2", 0x10, 20},
-		{"index 10", 0x50, 60},
-		{"index 31", 0xf8, 30},
+		{"index 0", 10, 0x00},
+		{"index 1", 254, 0x08},
+		{"index 2", 20, 0x10},
+		{"index 10", 60, 0x50},
+		{"index 31", 30, 0xf8},
 	}
 
 	for _, tt := range tests {

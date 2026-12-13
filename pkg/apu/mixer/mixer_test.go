@@ -19,14 +19,15 @@ func TestPulseChannelsAreInterchangeable(t *testing.T) {
 
 func TestPulseLevelsFollowDACCurve(t *testing.T) {
 	tests := []struct {
-		name     string
+		name string
+
+		expected float64
 		pulse1   byte
 		pulse2   byte
-		expected float64
 	}{
-		{"single channel", 15, 0, 0.149376},
-		{"both channels", 15, 15, 0.258479},
-		{"half volume", 8, 8, 0.157697},
+		{"single channel", 0.149376, 15, 0},
+		{"both channels", 0.258479, 15, 15},
+		{"half volume", 0.157697, 8, 8},
 	}
 
 	for _, tt := range tests {
@@ -38,15 +39,16 @@ func TestPulseLevelsFollowDACCurve(t *testing.T) {
 
 func TestTriangleNoiseAndDMCShareOnePath(t *testing.T) {
 	tests := []struct {
-		name     string
-		triangle byte
-		noise    byte
+		name string
+
 		dmc      byte
 		expected float64
+		noise    byte
+		triangle byte
 	}{
-		{"triangle only", 15, 0, 0, 0.246411},
-		{"noise only", 0, 15, 0, 0.174431},
-		{"dmc only", 0, 0, 127, 0.574264},
+		{"triangle only", 0, 0.246411, 0, 15},
+		{"noise only", 0, 0.174431, 15, 0},
+		{"dmc only", 127, 0.574264, 0, 0},
 	}
 
 	for _, tt := range tests {

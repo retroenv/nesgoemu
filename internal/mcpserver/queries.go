@@ -209,8 +209,9 @@ type cpuStateResult struct {
 
 // featureUsage is one reported hardware feature.
 type featureUsage struct {
+	Name string `json:"name"`
+
 	Group string `json:"group"`
-	Name  string `json:"name"`
 	Used  bool   `json:"used"`
 }
 

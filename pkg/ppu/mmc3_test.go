@@ -66,9 +66,9 @@ type mmc3IRQPosition struct {
 
 type mmc3TestCPU struct {
 	bus.CPU
-	ppu       *PPU
 	irq       bool
 	positions []mmc3IRQPosition
+	ppu       *PPU
 }
 
 func (c *mmc3TestCPU) SetIRQ(active bool) {

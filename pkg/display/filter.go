@@ -83,21 +83,21 @@ type workerBuffers struct {
 
 // Filter converts PPU frames to filtered images.
 type Filter struct {
-	expand  *expandTable // weighted linear display colors, CRT mode only
 	decoder *ntscDecoder // NTSC decoder, signal modes only
+	expand  *expandTable // weighted linear display colors, CRT mode only
 	workers int
 
 	buffers []workerBuffers // buffers of each worker
 
 	// The worker goroutines live from New to Close. Worker 0 is the goroutine
 	// that calls render, so start has an entry for each other worker.
-	start     []chan struct{} // signals a worker to render its band of jobFrame
-	bandsDone sync.WaitGroup  // counts the bands that are not rendered
-	stopped   sync.WaitGroup  // counts the worker goroutines that run
+	bandsDone sync.WaitGroup // counts the bands that are not rendered
 	closeOnce sync.Once
-	jobFrame  *screen.Frame // frame of the current render, set before start
-	jobDst    *image.RGBA   // image of the current render, set before start
-	nextChunk atomic.Int32  // index of the next chunk of source lines to render
+	jobDst    *image.RGBA     // image of the current render, set before start
+	jobFrame  *screen.Frame   // frame of the current render, set before start
+	nextChunk atomic.Int32    // index of the next chunk of source lines to render
+	start     []chan struct{} // signals a worker to render its band of jobFrame
+	stopped   sync.WaitGroup  // counts the worker goroutines that run
 
 	mu       sync.Mutex    // guards held, latest, pending, and received
 	pending  *screen.Frame // newest submitted frame

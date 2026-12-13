@@ -5,8 +5,8 @@ import "github.com/retroenv/retrogolib/arch/system/nes/register"
 // RegisterWrite describes an APU register write. Cycle is the number of APU
 // CPU clocks completed before the write takes effect, including reset clocks.
 type RegisterWrite struct {
-	Cycle   uint64
 	Address uint16
+	Cycle   uint64
 	Value   byte
 }
 

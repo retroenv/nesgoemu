@@ -52,8 +52,8 @@ type DMC struct {
 	sampleAddr byte
 	sampleLen  byte
 
-	timer   uint16
 	counter uint16
+	timer   uint16
 
 	address   uint16
 	remaining uint16

@@ -10,8 +10,8 @@ import (
 // Addressing handles PPU addressing of X/Y coordinates and nametables.
 type Addressing struct {
 	latch bool // address latch toggle for high/low byte
-	vram  register
 	temp  register
+	vram  register
 }
 
 // New returns a new addressing manager.

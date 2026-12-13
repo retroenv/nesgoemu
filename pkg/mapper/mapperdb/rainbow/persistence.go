@@ -84,10 +84,10 @@ func (m *Mapper) romHash() [romHashSize]byte {
 }
 
 type batteryData struct {
-	Version int
-	ROM     [romHashSize]byte
-	PRG     []byte
 	CHR     []byte
-	PRGRAM  []byte
 	CHRRAM  []byte
+	PRG     []byte
+	PRGRAM  []byte
+	ROM     [romHashSize]byte
+	Version int
 }

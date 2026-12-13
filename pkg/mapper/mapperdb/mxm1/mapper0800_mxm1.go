@@ -63,8 +63,8 @@ var declaredFeatures = []feature.ID{
 type window struct {
 	data     []byte
 	offset   int
-	writable bool
 	prg      bool
+	writable bool
 }
 
 type registers struct {
@@ -109,8 +109,8 @@ type registers struct {
 	writeBank   uint16
 
 	copyDestination byte
-	copySource      byte
 	copyFrom        uint16
+	copySource      byte
 	copyTo          uint16
 
 	metatileEnabled bool
@@ -168,8 +168,8 @@ type Mapper struct {
 	prgROM, chrROM, ram, chrMemory []byte
 
 	cpuWindows [cpuWindowCount]window
-	ppuWindows [chrWindowCount]window
 	ntWindows  [ntWindowCount]window
+	ppuWindows [chrWindowCount]window
 }
 
 // New800 constructs mapper 800, submapper 0. It uses the NES 2.0 RAM sizes

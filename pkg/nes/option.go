@@ -34,15 +34,15 @@ type Options struct {
 
 	logger *log.Logger
 
-	cpuPreExecutionHook func(*cpu6502.CPU, *cpu6502.Instruction, ...any)
 	cpuOptions          []cpu6502.Option
+	cpuPreExecutionHook func(*cpu6502.CPU, *cpu6502.Instruction, ...any)
 
 	traceRing     *TraceRing
 	tracing       bool
 	tracingTarget io.Writer
 
-	summaryTarget   io.Writer
 	summaryFeatures bool
+	summaryTarget   io.Writer
 
 	noPrintf     bool
 	printfTarget io.Writer

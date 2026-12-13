@@ -97,9 +97,10 @@ type registerWrite struct {
 }
 
 type graphicsModeTest struct {
-	name   string
-	writes []registerWrite
+	name string
+
 	want   []feature.ID
+	writes []registerWrite
 }
 
 func newTestMapper(t *testing.T) (*Mapper, *bus.Bus) {

@@ -263,7 +263,8 @@ func TestObserveFramesMaskWriteBeforeVBlankKeepsVisibleSpans(t *testing.T) {
 
 func TestObserveFramesBlankPaletteOverride(t *testing.T) {
 	tests := []struct {
-		name    string
+		name string
+
 		address uint16
 		mask    byte
 		want    byte

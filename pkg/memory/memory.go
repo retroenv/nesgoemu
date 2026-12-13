@@ -36,13 +36,13 @@ type Memory struct {
 	// https://www.nesdev.org/wiki/Open_bus_behavior#CPU_open_bus
 	openBus byte
 
+	dmaAccess            bool // the current read belongs to a DMA transfer
 	readObserver         atomic.Pointer[ReadObserver]
 	suppressReadObserver bool
-	dmaAccess            bool // the current read belongs to a DMA transfer
 
-	writeObserver func(WriteEvent)
-	printf        *printfWriter // optional text output of the program
 	counts        *AccessCounts // optional bus access counters
+	printf        *printfWriter // optional text output of the program
+	writeObserver func(WriteEvent)
 }
 
 // New returns a new memory instance, embedded it has

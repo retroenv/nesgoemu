@@ -71,8 +71,9 @@ func TestStateRejectsDataBeforeChangingMemory(t *testing.T) {
 func TestStateRejectsInvalidOAMPages(t *testing.T) {
 	tests := []struct {
 		name string
-		set  func(*Mapper, byte)
-		get  func(*Mapper) byte
+
+		get func(*Mapper) byte
+		set func(*Mapper, byte)
 	}{
 		{
 			name: "slow page",

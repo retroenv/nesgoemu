@@ -37,16 +37,16 @@ type Sprites struct {
 	renderState renderState
 	status      status
 
-	spriteSize         int // 8: 8x8 pixels; 16: 8x16 pixels
 	spritePatternTable uint16
+	spriteSize         int // 8: 8x8 pixels; 16: 8x16 pixels
 
-	sprites [maxSprites]Sprite
 	address byte // next address in sprites buffer to access
+	sprites [maxSprites]Sprite
 
-	visibleSprites     [maxSpritesOnScreen]int // value is index of sprite in sprites
-	visibleSpriteCount int                     // number of sprites on the screen
-	patterns           [maxSpritesOnScreen]uint32
 	fetchLow           byte
+	patterns           [maxSpritesOnScreen]uint32
+	visibleSpriteCount int                     // number of sprites on the screen
+	visibleSprites     [maxSpritesOnScreen]int // value is index of sprite in sprites
 
 	patternReadObserver atomic.Pointer[bus.PPUPatternReadObserver]
 }

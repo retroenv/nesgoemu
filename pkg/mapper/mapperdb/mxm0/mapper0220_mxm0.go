@@ -106,8 +106,8 @@ type Mapper struct {
 
 	chr []byte
 
-	dimMode    bool
 	blendPhase int // 0 or 1
+	dimMode    bool
 
 	fetchCount  int
 	fineY       uint16

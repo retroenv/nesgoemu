@@ -28,16 +28,16 @@ const (
 // MaskChange records a PPUMASK write that changed the background or sprite
 // enable bit. The PPU uses the new value from the dot that follows Dot.
 type MaskChange struct {
-	Scanline int // 0-261
 	Dot      int // 0-340
+	Scanline int // 0-261
 	Value    byte
 }
 
 // DotSpan is a half-open range [Start, End) of PPU dots in the visible area.
 // A dot index is Scanline*DotsPerScanline + Dot, with Scanline 0-239.
 type DotSpan struct {
-	Start int
 	End   int
+	Start int
 }
 
 // FrameCapture is the picture and the rendering state of one frame period.
@@ -52,15 +52,15 @@ type FrameCapture struct {
 	// from before that point are unknown and have index 0.
 	Partial bool
 
+	// Emphasis has PPUMASK bits 7:5 for each pixel, also during forced blank.
+	// Indices keeps the six-bit palette values.
+	Emphasis []byte
 	// Indices holds the Width*Height system palette indexes of the picture,
 	// row by row. A pixel that the PPU drew has the index that the emulator
 	// shows. A pixel that the PPU did not draw, because background and
 	// sprite rendering were both off, has the backdrop index at that dot.
 	// The index includes the grayscale mask.
 	Indices []byte
-	// Emphasis has PPUMASK bits 7:5 for each pixel, also during forced blank.
-	// Indices keeps the six-bit palette values.
-	Emphasis []byte
 	// Palette is the display palette for this capture. Nil selects the default.
 	Palette *DisplayPalette
 
@@ -68,11 +68,11 @@ type FrameCapture struct {
 	// with background or sprite rendering enabled.
 	RenderedPixels [Height]uint16
 
-	// MaskStart is the PPUMASK value at the start of the period.
-	MaskStart byte
 	// MaskChanges lists, in time order, the writes and resets that changed
 	// bit 3 or bit 4 of PPUMASK in the period.
 	MaskChanges []MaskChange
+	// MaskStart is the PPUMASK value at the start of the period.
+	MaskStart byte
 }
 
 // Rendered returns the number of pixels that the PPU drew.
@@ -215,8 +215,8 @@ func (p *PPU) probeFinish() {
 // frameProbe collects a FrameCapture while the PPU runs. It is nil when no
 // observer is set, so the PPU pays only a nil check.
 type frameProbe struct {
-	observer func(*FrameCapture)
 	capture  FrameCapture
+	observer func(*FrameCapture)
 }
 
 func newFrameProbe(observer func(*FrameCapture), maskValue byte) *frameProbe {

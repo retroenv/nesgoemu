@@ -28,15 +28,15 @@ const nativeMinPRGData = 32 * 1024
 // it is padded to a power of two of at least 32 KiB. Empty CHR selects 8 KiB
 // CHR-RAM unless NES2 sets the RAM sizes.
 type NativeOptions struct {
-	Mapper uint16
-	// Mirror selects one of the named cartridge nametable layouts.
-	Mirror  cartridge.MirrorMode
-	CHR     []byte
-	PRGData []byte
 	// Battery marks nonvolatile PRG-RAM. Source mode keeps it in memory only.
 	Battery byte
+	CHR     []byte
+	Mapper  uint16
+	// Mirror selects one of the named cartridge nametable layouts.
+	Mirror cartridge.MirrorMode
 	// NES2 supplies board RAM sizes for mappers that read them.
-	NES2 *cartridge.NES2Metadata
+	NES2    *cartridge.NES2Metadata
+	PRGData []byte
 
 	// DisplayFilter selects a filter for the Image output. The zero value shows
 	// the PPU picture without a filter.
@@ -45,20 +45,20 @@ type NativeOptions struct {
 
 type nativeClock struct {
 	cycles uint64
-	stalls uint64
-	nmi    bool
 	irq    bool
+	nmi    bool
+	stalls uint64
 }
 
 // Native clocks the existing devices without a CPU interpreter or reset vector.
 // All device access, input, and clock operations have one goroutine owner.
 // Only AudioCallback can run on another goroutine.
 type Native struct {
-	bus    *bus.Bus
-	memory *memory.Memory
 	apu    *apu.APU
-	dma    dmaController
+	bus    *bus.Bus
 	clock  nativeClock
+	dma    dmaController
+	memory *memory.Memory
 
 	filter *display.Filter // Filter of the Image output, nil without a filter.
 }

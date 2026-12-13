@@ -308,20 +308,20 @@ const (
 )
 
 type espState struct {
+	debug    byte
 	pending  []byte
 	queue    [][]byte
+	random   uint32
 	received bool
 	sent     bool
-	debug    byte
-	random   uint32
 	server   espServerState
 }
 
 type espServerState struct {
-	protocol  espProtocol
-	port      uint16
-	hostname  []byte
 	connected bool
+	hostname  []byte
+	port      uint16
+	protocol  espProtocol
 }
 
 func espRandomRange(message []byte, word bool) (uint32, uint32, bool) {

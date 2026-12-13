@@ -91,8 +91,8 @@ func (m *Mapper) clockPPUBus() {
 type ppuBusState struct {
 	enabled     bool
 	idle        byte
-	repeated    byte
 	lastAddress uint16
 	reads       uint16
+	repeated    byte
 	tiles       int
 }

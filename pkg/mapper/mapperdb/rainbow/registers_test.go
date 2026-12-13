@@ -8,6 +8,7 @@ import (
 
 type registerAddressTest struct {
 	name string
+
 	got  uint16
 	want uint16
 }

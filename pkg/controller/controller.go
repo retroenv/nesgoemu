@@ -27,16 +27,16 @@ const (
 
 // Controller represents a hardware controller.
 type Controller struct {
-	// if strobeMode is set, it resets the pointer to the state to read
-	// to the A button. The pointer is not advanced on every state read
-	// until it strobe mode is set off again.
-	strobeMode bool
 	// button pressed state as flags. needs to be read atomically as it
 	// written by the main goroutine that is locked for SDL/OpenGL usage
 	// and the emulator running in a separate goroutine.
 	buttons uint64
 	// index (mask) of next button state to read
 	index uint8
+	// if strobeMode is set, it resets the pointer to the state to read
+	// to the A button. The pointer is not advanced on every state read
+	// until it strobe mode is set off again.
+	strobeMode bool
 }
 
 // New returns a new Controller.

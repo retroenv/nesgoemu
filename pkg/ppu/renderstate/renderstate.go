@@ -35,8 +35,8 @@ type mask interface {
 // RenderState implements a PPU render state manager.
 type RenderState struct {
 	cycle    int // 0-340, 0=idle,1-336=tile data fetching,337-340=nameTable fetching
-	scanLine int // 0-261, 0-239=visible, 240=post-render, 241-260=vertical blank, 261=pre-render
 	frame    uint64
+	scanLine int // 0-261, 0-239=visible, 240=post-render, 241-260=vertical blank, 261=pre-render
 }
 
 // New returns a new render state manager.

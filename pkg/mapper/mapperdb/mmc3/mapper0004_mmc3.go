@@ -109,20 +109,20 @@ func New(base *mapperbase.Base) (bus.Mapper, error) {
 type mapperMMC3 struct {
 	*mapperbase.Base
 
-	registers  [bankRegisterCount]byte
 	bankSelect byte
-	prgMode    bool
 	chrMode    bool
+	prgMode    bool
+	registers  [bankRegisterCount]byte
 
 	wramEnabled      bool
-	wramWriteProtect bool
 	wramReadHook     mapperbase.Hook
 	wramWriteHook    mapperbase.Hook
+	wramWriteProtect bool
 
-	irqLatch   byte
 	irqCounter byte
-	irqReload  bool
 	irqEnabled bool
+	irqLatch   byte
+	irqReload  bool
 
 	a12Low     bool
 	a12LowDots byte // Elapsed PPU dots with A12 low, up to a12FilterDots.

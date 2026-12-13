@@ -15,7 +15,8 @@ import (
 func TestRegistrationErrorsKeepCauseAndOneToolName(t *testing.T) {
 	server := newTestServer(t, Options{})
 	for _, tool := range []struct {
-		name     string
+		name string
+
 		register func() error
 	}{
 		{

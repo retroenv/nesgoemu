@@ -11,7 +11,8 @@ import (
 
 func TestNormalizedSignalLevels(t *testing.T) {
 	tests := []struct {
-		name  string
+		name string
+
 		phase int
 		pixel uint16
 
@@ -85,7 +86,8 @@ func TestDecoderMatchesDefaultPalette(t *testing.T) {
 func TestDecoderPrimaryHues(t *testing.T) {
 	dec := newNTSCDecoder(newSignalTables(), true)
 	tests := []struct {
-		name  string
+		name string
+
 		pixel uint16
 
 		dominant int

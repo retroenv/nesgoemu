@@ -34,12 +34,12 @@ type Control struct {
 
 	value byte // cached value since the fields are never modified directly
 
-	BaseNameTable          uint16
-	VRAMIncrement          uint8 // 0: add 1, going across; 1: add 32, going down
-	SpritePatternTable     uint16
 	BackgroundPatternTable uint16
-	SpriteSize             uint8 // 0: 8x8 pixels; 1: 8x16 pixels
+	BaseNameTable          uint16
 	MasterSlave            uint8
+	SpritePatternTable     uint16
+	SpriteSize             uint8 // 0: 8x8 pixels; 1: 8x16 pixels
+	VRAMIncrement          uint8 // 0: add 1, going across; 1: add 32, going down
 }
 
 // New returns a new mask manager.

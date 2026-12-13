@@ -20,9 +20,9 @@ const resetDelayCycles = 3
 // step describes the actions of one step of the frame sequence.
 type step struct {
 	cycle   uint64 // CPU cycle of the step
-	quarter bool   // clock the envelopes and the triangle linear counter
 	half    bool   // clock the length counters and the sweep units
 	irq     bool   // set the frame interrupt flag
+	quarter bool   // clock the envelopes and the triangle linear counter
 }
 
 // The source gives the sequence in APU cycles. The value is twice the APU cycle
@@ -49,11 +49,11 @@ var (
 // FrameCounter generates the low frequency clocks of the APU.
 type FrameCounter struct {
 	cycles uint64
-	step   int
 	mode   bool
+	step   int
 
-	elapsed uint64 // CPU cycles, independent of sequencer resets.
 	block   byte   // Prevent adjacent quarter-frame clocks after a mode write.
+	elapsed uint64 // CPU cycles, independent of sequencer resets.
 
 	delay   byte
 	pending bool

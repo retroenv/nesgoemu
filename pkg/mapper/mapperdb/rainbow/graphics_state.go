@@ -2,11 +2,11 @@ package rainbow
 
 // GraphicsState is a side-effect-free snapshot of Rainbow graphics registers.
 type GraphicsState struct {
-	CHRControl       byte
 	BackgroundRegion byte
+	CHRBanks         [chrBankCount]uint16
+	CHRControl       byte
 	NametableBanks   [ntSlotCount]byte
 	NametableControl [ntSlotCount]byte
-	CHRBanks         [chrBankCount]uint16
 	SpriteBanks      [spriteCount]byte
 	SpriteRegion     byte
 }

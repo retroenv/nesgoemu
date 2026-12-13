@@ -23,13 +23,13 @@ var sequenceTable = [32]byte{
 type Triangle struct {
 	length *lengthcounter.LengthCounter
 
-	timer       uint16
-	counter     uint16
-	sequence    byte
-	linear      byte
-	reloadValue byte
 	control     bool
+	counter     uint16
+	linear      byte
 	reload      bool
+	reloadValue byte
+	sequence    byte
+	timer       uint16
 }
 
 // Snapshot reports the decoded channel state without bus effects.

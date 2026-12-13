@@ -61,9 +61,9 @@ const (
 // The 1/2 MB models use 32/8/8/16 KB top boot sectors.
 // The 4/8 MB models use eight 8 KB top boot sectors.
 type flash struct {
-	Phase  flashPhase
-	ID     bool
 	Bypass bool
+	ID     bool
+	Phase  flashPhase
 }
 
 func (fl *flash) read(data []byte, offset int) byte {

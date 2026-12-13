@@ -312,6 +312,7 @@ type callFrame struct {
 	CallerOffset  int     `json:"caller_prg_offset"`
 
 	Kind string `json:"kind"`
+
 	// stackPointer is the stack pointer after the push of the frame. The frame is
 	// live while the stack pointer stays at or below this value.
 	stackPointer byte

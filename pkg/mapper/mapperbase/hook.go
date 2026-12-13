@@ -62,8 +62,8 @@ func (b *Base) writeHookReplaces(address uint16) bool {
 }
 
 type hook struct {
-	startAddress uint16
 	endAddress   uint16
+	startAddress uint16
 
 	onlyProxy bool // whether to continue mapper memory function execution after hook call
 }

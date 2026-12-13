@@ -47,30 +47,30 @@ const SampleRate = 44100
 type APU struct {
 	bus *bus.Bus
 
+	dmc      *dmc.DMC
+	noise    *noise.Noise
 	pulse1   *pulse.Pulse
 	pulse2   *pulse.Pulse
 	triangle *triangle.Triangle
-	noise    *noise.Noise
-	dmc      *dmc.DMC
 
-	frame    *framecounter.FrameCounter
 	features *feature.Set
+	frame    *framecounter.FrameCounter
 
-	sampler *sampler.Sampler
 	output  *output.Stage
+	sampler *sampler.Sampler
 
-	registers   [register.APU_FRAME - register.APU_PL1_VOL + 1]byte
 	cycle       uint64
 	irqAsserted bool
+	registers   [register.APU_FRAME - register.APU_PL1_VOL + 1]byte
 
-	writeObserver func(RegisterWrite)
 	dmcObserver   observer.Group[DMCFetch]
+	writeObserver func(RegisterWrite)
 }
 
 // DMCFetch records one DMC sample DMA read at an APU cycle.
 type DMCFetch struct {
-	Cycle       uint64
 	Address     uint16
+	Cycle       uint64
 	StallCycles uint16
 }
 

@@ -15,7 +15,8 @@ func TestBackendControllerInput(t *testing.T) {
 	assert.NoError(t, err)
 	system := newAudioTestSystem(t, loopProgram)
 	backends := []struct {
-		name    string
+		name string
+
 		keyDown func(input.Key)
 		keyUp   func(input.Key)
 		read    func(uint16) byte

@@ -58,11 +58,11 @@ type memoryPeek func(address uint16) (byte, bool)
 
 type cpuState struct {
 	A      uint8
+	Cycles uint64
+	Flags  uint8
+	SP     uint8
 	X      uint8
 	Y      uint8
-	SP     uint8
-	Flags  uint8
-	Cycles uint64
 }
 
 type paramConverterFunc func(peek memoryPeek, cpu *cpu6502.CPU, instruction *cpu6502.Instruction, params ...any) string

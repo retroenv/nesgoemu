@@ -27,9 +27,9 @@ type Tiles struct {
 
 	attribute              byte
 	backgroundPatternTable uint16
-	lowByte                byte
-	highByte               byte
 	data                   uint64
+	highByte               byte
+	lowByte                byte
 
 	patternReadObserver atomic.Pointer[bus.PPUPatternReadObserver]
 }

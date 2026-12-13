@@ -46,10 +46,10 @@ const (
 
 // InputEvent changes one controller state before a relative frame starts.
 type InputEvent struct {
-	Frame uint64
+	Buttons controller.Button
 	// Controller selects controller 1 or 2. Zero means controller 1.
 	Controller int
-	Buttons    controller.Button
+	Frame      uint64
 }
 
 // RAMCondition compares one internal CPU RAM byte.
@@ -60,14 +60,14 @@ type RAMCondition struct {
 
 // RAMRange selects internal CPU RAM for side-effect-free capture.
 type RAMRange struct {
-	Start  uint16
 	Length uint16
+	Start  uint16
 }
 
 // RAMCapture contains one selected internal CPU RAM range.
 type RAMCapture struct {
-	Start uint16
 	Data  []byte
+	Start uint16
 }
 
 // RunOptions defines deterministic inputs and independent execution limits.
@@ -78,20 +78,20 @@ type RunOptions struct {
 	MaxCycles uint64
 	Timeout   time.Duration
 
-	Inputs     []InputEvent
-	Completion *RAMCondition
 	Assertions []RAMCondition
 	CaptureRAM []RAMRange
+	Completion *RAMCondition
+	Inputs     []InputEvent
 }
 
 // RunResult contains the state and captures at a deterministic stop boundary.
 type RunResult struct {
+	Error   string
 	Reason  ExitReason
 	Timeout TimeoutKind
-	Error   string
 
-	CPUCycles       uint64
 	CompletedFrames uint64
+	CPUCycles       uint64
 	Frame           uint64
 	PC              uint16
 	SP              byte

@@ -95,9 +95,9 @@ type mapperMMC1 struct {
 	shiftCount    byte
 	shiftRegister byte
 
-	control  byte
 	chrBank0 int
 	chrBank1 int
+	control  byte
 	prgBank  int
 
 	lastWriteCycle uint64

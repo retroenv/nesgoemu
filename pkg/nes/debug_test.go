@@ -11,8 +11,9 @@ import (
 )
 
 var disassemblyOperandCases = []struct {
+	name string
+
 	bytes []byte
-	name  string
 	want  string
 }{
 	{

@@ -141,9 +141,9 @@ func TestReset(t *testing.T) {
 
 // recorder collects the CPU cycles of the frame counter events.
 type recorder struct {
-	quarter []uint64
 	half    []uint64
 	irqAt   []uint64
+	quarter []uint64
 }
 
 // clock advances the counter for the given number of cycles.

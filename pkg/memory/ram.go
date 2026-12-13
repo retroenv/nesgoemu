@@ -9,10 +9,10 @@ import (
 
 // RAM implements the Random-access memory.
 type RAM struct {
+	data   []byte
 	mu     sync.RWMutex // protects data
 	offset uint16
 	size   uint16
-	data   []byte
 }
 
 // NewRAM returns a new ram.

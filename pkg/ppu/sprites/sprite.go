@@ -2,10 +2,10 @@ package sprites
 
 // Sprite defines a sprite that can be drawn on screen and moved.
 type Sprite struct {
-	y          byte // y position of top of sprite, sprite data is delayed by one scanline
-	index      byte // Tile index number
 	attributes byte
+	index      byte // Tile index number
 	x          byte // x position of left side of sprite.
+	y          byte // y position of top of sprite, sprite data is delayed by one scanline
 }
 
 func (s *Sprite) field(index byte) byte {

@@ -91,7 +91,8 @@ func TestPrintfTextKeepsPercent(t *testing.T) {
 
 func TestPrintfValues(t *testing.T) {
 	tests := []struct {
-		name   string
+		name string
+
 		record string
 		want   string
 	}{

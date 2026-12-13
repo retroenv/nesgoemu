@@ -9,16 +9,16 @@ import (
 
 // Mask implements a PPU mask fields manager.
 type Mask struct {
-	value byte // cached value since the fields are never modified directly
+	EnhanceBlue  bool
+	EnhanceGreen bool
+	EnhanceRed   bool
+	Grayscale    bool
 
-	Grayscale            bool
-	renderBackgroundLeft bool
-	renderSpritesLeft    bool
 	renderBackground     bool
+	renderBackgroundLeft bool
 	renderSprites        bool
-	EnhanceRed           bool
-	EnhanceGreen         bool
-	EnhanceBlue          bool
+	renderSpritesLeft    bool
+	value                byte // cached value since the fields are never modified directly
 }
 
 // New returns a new mask manager.

@@ -58,8 +58,9 @@ func TestMXM1Readback5000(t *testing.T) {
 	)
 
 	for _, test := range []struct {
+		name string
+
 		mapper uint16
-		name   string
 		want   [6]byte
 	}{
 		{mapper: 128, name: "Bad Apple", want: [6]byte{0x8c}},

@@ -30,21 +30,22 @@ type bankMapper func(address uint16) (int, uint16)
 
 // Base provides common functionality for most mappers.
 type Base struct {
-	mu   sync.RWMutex
-	bus  *bus.Bus
 	name string // optional
+
+	bus *bus.Bus
+	mu  sync.RWMutex
 
 	features *feature.Set
 
 	chrRAM           []byte
-	prgRAM           []byte
 	chrRAMConfigured bool
-	prgRAMConfigured bool
 	chrWritable      bool
+	prgRAM           []byte
+	prgRAMConfigured bool
 
 	mirrorModeTranslation MirrorModeTranslation
-	nameTableCount        int
 	nameTableBanks        []bank
+	nameTableCount        int
 
 	chrWindowSize int
 	prgWindowSize int

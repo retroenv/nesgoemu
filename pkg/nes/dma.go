@@ -37,11 +37,11 @@ type dmaController struct {
 	oamActive  bool
 	oamPending bool
 
-	oamPage   byte
 	oamOffset uint16
+	oamPage   byte
 
-	oamValue byte
 	oamFull  bool
+	oamValue byte
 }
 
 // RequestOAM selects the page for the next transfer. CPU writes can replace the

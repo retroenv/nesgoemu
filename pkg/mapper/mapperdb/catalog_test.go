@@ -44,10 +44,11 @@ func TestCatalogMatchesREADME(t *testing.T) {
 
 func TestNewRejectsUnsupportedMapper(t *testing.T) {
 	for _, test := range []struct {
-		name     string
+		name string
+
 		mapper   uint16
-		metadata *cartridge.NES2Metadata
 		message  string
+		metadata *cartridge.NES2Metadata
 	}{
 		{
 			name:    "legacy header",

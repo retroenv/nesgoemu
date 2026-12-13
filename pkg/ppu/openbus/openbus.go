@@ -22,9 +22,9 @@ const DecayCycles = 3_221_591
 
 // Register implements the decay register of the PPU I/O bus.
 type Register struct {
-	value  byte
-	stamps [8]uint64 // time of the last refresh with a one for each bit
 	clock  uint64
+	stamps [8]uint64 // time of the last refresh with a one for each bit
+	value  byte
 }
 
 // New returns a new register with all bits clear.
