@@ -413,8 +413,19 @@ type untilRun struct {
 }
 
 // finish builds the result at the stop boundary.
-func (r *untilRun) finish(sys *System, hit RunUntilResult, reason RunUntilReason, runErr error) RunUntilResult {
-	return finishUntil(sys, hit, reason, runErr, r.startCycles, r.instructions, r.completedFrames)
+func (r *untilRun) finish(sys *System, current RunUntilResult, reason RunUntilReason, runErr error) RunUntilResult {
+	current.Reason = reason
+	current.CPUCycles = sys.CPU.Cycles() - r.startCycles
+	current.Instructions = r.instructions
+	current.CompletedFrames = r.completedFrames
+	current.Frame = sys.Bus.PPU.Frame()
+	current.PC = sys.PC
+	current.SP = sys.SP
+	if runErr != nil {
+		current.Error = runErr.Error()
+	}
+
+	return current
 }
 
 // matches reports whether the entry matches one access.
@@ -496,22 +507,4 @@ func checkUntilLimits(runContext context.Context, opts RunUntilOptions, cycles, 
 		return StopFrames, nil, true
 	}
 	return "", nil, false
-}
-
-// finishUntil builds the run result at the stop boundary.
-func finishUntil(sys *System, current RunUntilResult, reason RunUntilReason, runErr error, startCycles, instructions,
-	completedFrames uint64) RunUntilResult {
-
-	current.Reason = reason
-	current.CPUCycles = sys.CPU.Cycles() - startCycles
-	current.Instructions = instructions
-	current.CompletedFrames = completedFrames
-	current.Frame = sys.Bus.PPU.Frame()
-	current.PC = sys.PC
-	current.SP = sys.SP
-	if runErr != nil {
-		current.Error = runErr.Error()
-	}
-
-	return current
 }

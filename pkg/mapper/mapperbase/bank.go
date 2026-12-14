@@ -10,7 +10,7 @@ func (b *Base) setDefaultBankSizes() {
 // have been set.
 func (b *Base) setBanks() {
 	b.setChrBanks()
-	b.setPrgBanks()
+	assignBankData(b.prgBanks, b.bus.Cartridge.PRG)
 	b.createNameTableBanks()
 }
 

@@ -44,13 +44,8 @@ func (p *PPU) SetDisplayPalette(value DisplayPalette) {
 
 // DisplayColor returns the display color of a palette index and an emphasis
 // value 0-7 in the PPU display palette. It uses the six low bits of the index.
+// A PPU with no set palette uses the default palette.
 func (p *PPU) DisplayColor(index, emphasis byte) color.RGBA {
-	return p.displayColor(index, emphasis)
-}
-
-// displayColor returns the display color of a palette index. A PPU with no
-// set palette uses the default palette.
-func (p *PPU) displayColor(index, emphasis byte) color.RGBA {
 	if p.displayPalette == nil {
 		return defaultPalette.rgb(index, emphasis)
 	}

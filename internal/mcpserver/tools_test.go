@@ -24,11 +24,6 @@ func createFile(t *testing.T, path string) *os.File {
 	return file
 }
 
-// filepathJoin joins path elements.
-func filepathJoin(elements ...string) string {
-	return filepath.Join(elements...)
-}
-
 // writeCounterROM writes a cartridge that increments zero page address $10 in
 // a loop, so RAM changes with the elapsed time.
 func writeCounterROM(t *testing.T, path string) {
@@ -48,7 +43,7 @@ func counterServer(t *testing.T) (*Server, *mcptest.Client, string) {
 	t.Helper()
 
 	dir := t.TempDir()
-	romPath := filepathJoin(dir, "counter.nes")
+	romPath := filepath.Join(dir, "counter.nes")
 	writeCounterROM(t, romPath)
 
 	server := newTestServer(t, Options{
@@ -63,7 +58,7 @@ func counterServer(t *testing.T) (*Server, *mcptest.Client, string) {
 
 func TestDisassembleTool(t *testing.T) {
 	dir := t.TempDir()
-	romPath := filepathJoin(dir, "test.nes")
+	romPath := filepath.Join(dir, "test.nes")
 	writeSyntheticROM(t, romPath)
 
 	server := newTestServer(t, Options{
@@ -268,7 +263,7 @@ func TestCDLCoverageAndExport(t *testing.T) {
 	assert.Len(t, coverage.Segments, started.Segments)
 	assert.Equal(t, started.Segments, stopped.Segments)
 
-	cdlPath := filepathJoin(server.roots.first(), "out.cdl")
+	cdlPath := filepath.Join(server.roots.first(), "out.cdl")
 	var exported cdlExportResult
 	err = client.CallToolInto(t.Context(), cdlExportToolName, map[string]any{
 		machineIDKey: id,

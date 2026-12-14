@@ -11,7 +11,12 @@ import (
 
 func TestNewRejectsInvalidPRGBanks(t *testing.T) {
 	// Invalid PRG sizes must return an error before bank setup or memory access.
-	for _, id := range []uint16{testMapperNROM, testMapperMMC1, testMapperUxROM, testMapperCNROM, testMapperAxROM, testMapperUNROM512, testMapperUN1ROM, testMapperGTROM, testMapperUxROMAND} {
+	mapperIDs := []uint16{
+		testMapperNROM, testMapperMMC1, testMapperUxROM, testMapperCNROM, testMapperAxROM,
+		testMapperUNROM512, testMapperUN1ROM, testMapperGTROM, testMapperUxROMAND,
+	}
+
+	for _, id := range mapperIDs {
 		for _, size := range []int{0, 0x2000, 0x8001} {
 			t.Run(fmt.Sprintf("mapper_%d_size_%d", id, size), func(t *testing.T) {
 				cart := &cartridge.Cartridge{

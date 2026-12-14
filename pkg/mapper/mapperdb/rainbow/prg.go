@@ -60,7 +60,7 @@ func (m *Mapper) readPRG(address uint16) uint8 {
 	byteOffset := bankIndex*windowSize + int(offset)
 
 	if bank&prgHighBankRAMBit == 0 {
-		return m.readFromPRGROM(byteOffset)
+		return m.prgFlash.read(m.prgROM, byteOffset)
 	}
 
 	return m.readFromPRGRAM(byteOffset)
@@ -114,7 +114,7 @@ func (m *Mapper) readLowBank(bank uint16, offset, windowSize int) uint8 {
 	switch (bank >> prgLowBankSourceShift) & prgLowBankSourceMask {
 	case prgLowBankSourceROM0, prgLowBankSourceROM1:
 		// PRG-ROM.
-		return m.readFromPRGROM(byteOffset)
+		return m.prgFlash.read(m.prgROM, byteOffset)
 	case prgLowBankSourceRAM:
 		// PRG-RAM.
 		return m.readFromPRGRAM(byteOffset)
@@ -199,10 +199,6 @@ func (m *Mapper) prgMode2Mapping(addr uint16) (int, uint16, int) {
 		// $E000-$FFFF: 8K window, highBanks[6].
 		return 6, addr - (prgWindowSize16K + prgWindowSize8K), prgWindowSize8K
 	}
-}
-
-func (m *Mapper) readFromPRGROM(offset int) uint8 {
-	return m.prgFlash.read(m.prgROM, offset)
 }
 
 func (m *Mapper) readFromPRGRAM(offset int) uint8 {

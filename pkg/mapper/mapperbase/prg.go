@@ -72,12 +72,6 @@ func (b *Base) setDefaultPrgBankSizes() {
 	b.prgBanks = defaultBanks(len(b.bus.Cartridge.PRG), b.prgWindowSize)
 }
 
-// setPrgBanks sets the bank data based on each bank's length. This needs to be called after the bank lengths
-// have been set, either by calling setDefaultPrgBankSizes() or setting it manually.
-func (b *Base) setPrgBanks() {
-	assignBankData(b.prgBanks, b.bus.Cartridge.PRG)
-}
-
 // PrgRAMTotal returns the sum of the volatile and the nonvolatile PRG RAM sizes of NES 2.0 metadata.
 func PrgRAMTotal(sizes cartridge.RAMSizes) int {
 	return sizes.PRGVolatile + sizes.PRGNonvolatile

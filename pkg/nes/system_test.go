@@ -39,7 +39,7 @@ func TestClockComponents(t *testing.T) {
 		PPU:    ppu,
 	}}
 
-	sys.clockComponents(3)
+	clockDevices(sys.Bus, 3)
 
 	assert.Equal(t, []uint64{1, 1, 1}, mapper.cycles)
 	assert.Equal(t, []int{1, 1, 1}, apu.cycles)
@@ -55,7 +55,7 @@ func TestClockComponentsWithoutMapperClock(t *testing.T) {
 		PPU:    ppu,
 	}}
 
-	sys.clockComponents(2)
+	clockDevices(sys.Bus, 2)
 
 	assert.Equal(t, []int{1, 1}, apu.cycles)
 	assert.Equal(t, []int{3, 3}, ppu.cycles)

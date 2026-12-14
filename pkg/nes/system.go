@@ -112,7 +112,7 @@ func NewSystem(opts *Options) (*System, error) {
 	}
 
 	systemBus.PPU = video
-	sys.clockComponents(sys.CPU.Cycles())
+	clockDevices(sys.Bus, sys.CPU.Cycles())
 
 	return sys, nil
 }
@@ -268,10 +268,6 @@ func (sys *System) runEmulatorSteps(ctx context.Context, stopAt int) error {
 			nextFrame = nextFrameDeadline(nextFrame, time.Now())
 		}
 	}
-}
-
-func (sys *System) clockComponents(cycles uint64) {
-	clockDevices(sys.Bus, cycles)
 }
 
 // runRenderer starts the chosen GUI renderer. It stops when the renderer stops,
