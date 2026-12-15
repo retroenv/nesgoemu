@@ -334,13 +334,13 @@ func (sys *System) setupGUI(backend gui.Backend) (func() (bool, error), func(), 
 // startDisplayFilter starts the display filter goroutine and sets the GUI dimensions
 // to the filter output. The PPU sends each finished frame to the filter. Call the
 // returned function after the emulator goroutine stops.
-func (sys *System) startDisplayFilter(ctx context.Context, mode display.Mode) (func(), error) {
+func (sys *System) startDisplayFilter(ctx context.Context, config display.Config) (func(), error) {
 	device, ok := sys.Bus.PPU.(*ppu.PPU)
 	if !ok {
 		return nil, errors.New("display filter needs the emulator PPU")
 	}
 
-	filter, err := display.New(mode, device.DisplayColor)
+	filter, err := display.New(config, device.DisplayColor)
 	if err != nil {
 		return nil, fmt.Errorf("creating display filter: %w", err)
 	}

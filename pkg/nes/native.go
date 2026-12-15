@@ -41,6 +41,9 @@ type NativeOptions struct {
 	// DisplayFilter selects a filter for the Image output. The zero value shows
 	// the PPU picture without a filter.
 	DisplayFilter display.Mode
+	// FrameBlending shows the mean light of each frame and the frame before it.
+	// It needs a display filter.
+	FrameBlending bool
 }
 
 type nativeClock struct {
@@ -68,16 +71,19 @@ func NewNative(opts NativeOptions) (*Native, error) {
 	if !supportedNativeMirror(opts.Mirror) {
 		return nil, fmt.Errorf("unsupported native mirroring mode: %d", opts.Mirror)
 	}
+	if opts.FrameBlending && opts.DisplayFilter == display.ModeNone {
+		return nil, ErrFrameBlendingWithoutFilter
+	}
 
 	// The mapper's data window has no program, header, or interrupt vectors.
 	data := make([]byte, nativePRGSize(len(opts.PRGData)))
 	copy(data, opts.PRGData)
 	cart := &cartridge.Cartridge{
+		Battery: opts.Battery,
+		CHR:     bytes.Clone(opts.CHR),
 		Mapper:  opts.Mapper,
 		Mirror:  opts.Mirror,
-		CHR:     bytes.Clone(opts.CHR),
 		PRG:     data,
-		Battery: opts.Battery,
 	}
 	if opts.NES2 != nil {
 		metadata := *opts.NES2
@@ -102,7 +108,10 @@ func NewNative(opts NativeOptions) (*Native, error) {
 	b.PPU = video
 
 	if opts.DisplayFilter != display.ModeNone {
-		filter, err := display.NewSynchronous(opts.DisplayFilter, video.DisplayColor)
+		filter, err := display.NewSynchronous(display.Config{
+			FrameBlending: opts.FrameBlending,
+			Mode:          opts.DisplayFilter,
+		}, video.DisplayColor)
 		if err != nil {
 			return nil, fmt.Errorf("creating display filter: %w", err)
 		}
@@ -173,9 +182,10 @@ func (n *Native) Dimensions() gui.Dimensions {
 	}
 
 	return gui.Dimensions{
-		Width:       screen.Width,
-		Height:      screen.Height,
 		ScaleFactor: 2,
+
+		Height: screen.Height,
+		Width:  screen.Width,
 	}
 }
 

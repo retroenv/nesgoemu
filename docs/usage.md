@@ -32,6 +32,7 @@ Run `nesgoemu -h` to show all options.
 | **Display** | |
 | `-c` | Console mode: run without the GUI. |
 | `-filter mode` | Display filter: `none`, `crt`, `svideo` or `composite`. The default is `crt`. |
+| `-blend` | Blend each frame with the frame before it. This removes flicker. It is on by default; `-blend=false` turns it off. It has no effect with `-filter none`. |
 | `-palette file` | Load an RGB `.pal` file of 192 or 1536 bytes. |
 | **Audio** | |
 | `-m` | Mute the audio output. |
@@ -65,6 +66,17 @@ The GUI shows the picture through a display filter:
 
 ```bash
 nesgoemu -filter svideo game.nes
+```
+
+Some programs show a color on even frames and a different color on odd frames.
+On a CRT, the two colors mix. In an emulator, they flicker. The `-blend` option
+shows the mean light of each frame and the frame before it, so these areas show
+one steady color. Shadows and portraits in MXM demos use this method. Frame
+blending is on by default and works with all filter modes except `none`.
+Frame blending also makes fast movement less sharp. To turn it off:
+
+```bash
+nesgoemu -blend=false game.nes
 ```
 
 The filter applies to the GUI only. MCP screenshots, frame captures, and the

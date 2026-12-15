@@ -6,6 +6,10 @@
 // The second stage adds scanlines and an aperture grille mask and scales the
 // picture by Scale.
 //
+// With frame blending, the first stage shows the mean light of each frame and the
+// frame before it. Some programs show a color on even frames and another color on
+// odd frames. Frame blending shows the mixed color without flicker.
+//
 // With Run, the filter has its own goroutine, so the emulation and the GUI renderer
 // do not wait for it. With Process, the caller does the work. Each stage divides the
 // rows between worker goroutines.
@@ -18,6 +22,7 @@ import (
 	"image"
 	"image/color"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -73,53 +78,84 @@ var modeNames = [...]string{
 // ErrUnknownMode is returned for a mode name or value that is not known.
 var ErrUnknownMode = errors.New("unknown display filter mode")
 
+// Config selects the output of a filter.
+type Config struct {
+	// FrameBlending shows the mean linear light of each frame and the frame
+	// before it.
+	FrameBlending bool
+	// Mode selects the display filter. ModeNone is not a filter.
+	Mode Mode
+}
+
 // ColorFunc returns the RGB display color of a color index and an emphasis value.
 type ColorFunc func(colorIndex, emphasis byte) color.RGBA
 
 // workerBuffers holds the buffers of one worker.
 type workerBuffers struct {
-	rows [kernelTaps][]float32 // linear RGB rows of the line before, the line, and the line after
+	previous []float32             // linear RGB row of the frame before, frame blending only
+	rows     [kernelTaps][]float32 // linear RGB rows of the line before, the line, and the line after
 }
 
 // Filter converts PPU frames to filtered images.
 type Filter struct {
+	blend   bool         // frame blending is on
 	decoder *ntscDecoder // NTSC decoder, signal modes only
 	expand  *expandTable // weighted linear display colors, CRT mode only
-	workers int
+	workers int          // number of goroutines that render a frame
 
 	buffers []workerBuffers // buffers of each worker
 
 	// The worker goroutines live from New to Close. Worker 0 is the goroutine
 	// that calls render, so start has an entry for each other worker.
-	bandsDone sync.WaitGroup // counts the bands that are not rendered
-	closeOnce sync.Once
+	bandsDone sync.WaitGroup  // counts the bands that are not rendered
+	closeOnce sync.Once       // makes Close stop the workers once
 	jobDst    *image.RGBA     // image of the current render, set before start
 	jobFrame  *screen.Frame   // frame of the current render, set before start
+	jobPrev   *screen.Frame   // frame before jobFrame, nil without frame blending
 	nextChunk atomic.Int32    // index of the next chunk of source lines to render
 	start     []chan struct{} // signals a worker to render its band of jobFrame
 	stopped   sync.WaitGroup  // counts the worker goroutines that run
 
-	mu       sync.Mutex    // guards held, latest, pending, and received
-	pending  *screen.Frame // newest submitted frame
-	ready    chan struct{} // signals a pending frame
-	received bool          // pending holds a frame that the filter did not read
-	working  *screen.Frame // frame that the filter reads
+	// With frame blending, a render stores the unblended rows of its frame. When
+	// the next render blends with the same frame, it uses these rows and does not
+	// convert the frame again. The goroutine that calls render owns these fields.
+	jobPrevRows []float32    // stored rows of jobPrev, or nil
+	jobRows     []float32    // store of the rows of jobFrame, or nil
+	renderedSeq uint64       // sequence number of the stored frame, 0 for none
+	rowStores   [2][]float32 // rows of all lines of two frames, frame blending only
+	storeIndex  int          // index of the store of the next render
 
-	held    int // output that the GUI shows, or -1
-	latest  int // output that is ready to show
-	outputs [outputBuffers]*image.RGBA
+	// The submitting goroutine owns last and submitted. With frame blending, each
+	// frame has the frame that was submitted before it, also when the filter skips
+	// frames.
+	last      *screen.Frame // copy of the last submitted frame, frame blending only
+	submitted uint64        // number of submitted frames
+
+	mu          sync.Mutex    // guards held, latest, pending, pendingPrev, pendingSeq, and received
+	pending     *screen.Frame // newest submitted frame
+	pendingPrev *screen.Frame // frame submitted before pending, frame blending only
+	pendingSeq  uint64        // sequence number of pending, from 1
+	ready       chan struct{} // signals a pending frame
+	received    bool          // pending holds a frame that the filter did not read
+	working     *screen.Frame // frame that the filter reads
+	workingPrev *screen.Frame // frame before working, frame blending only
+	workingSeq  uint64        // sequence number of working
+
+	held    int                        // output that the GUI shows, or -1
+	latest  int                        // output that is ready to show
+	outputs [outputBuffers]*image.RGBA // filtered images
 }
 
-// New returns a filter for a mode. The colors function supplies the display
-// colors of the CRT mode. Call Close to stop the worker goroutines.
-func New(mode Mode, colors ColorFunc) (*Filter, error) {
-	return newFilter(mode, colors, min(runtime.GOMAXPROCS(0), maxWorkers))
+// New returns a filter for a configuration. The colors function supplies the
+// display colors of the CRT mode. Call Close to stop the worker goroutines.
+func New(config Config, colors ColorFunc) (*Filter, error) {
+	return newFilter(config, colors, min(runtime.GOMAXPROCS(0), maxWorkers))
 }
 
 // NewSynchronous returns a filter that processes frames on the calling goroutine.
 // It starts no goroutines, so use Process to filter frames.
-func NewSynchronous(mode Mode, colors ColorFunc) (*Filter, error) {
-	return newFilter(mode, colors, 1)
+func NewSynchronous(config Config, colors ColorFunc) (*Filter, error) {
+	return newFilter(config, colors, 1)
 }
 
 // Close stops the worker goroutines of the filter. Do not use the filter after
@@ -144,12 +180,30 @@ func (m Mode) String() string {
 }
 
 // Submit copies a finished frame for Run or Process. It does not wait for the
-// filter. A later frame replaces a frame that the filter did not read.
+// filter. A later frame replaces a frame that the filter did not read. Submit all
+// frames from one goroutine.
 func (f *Filter) Submit(frame *screen.Frame) {
+	f.submitted++
+
 	f.mu.Lock()
 	*f.pending = *frame
+	f.pendingSeq = f.submitted
+	if f.blend {
+		// The first frame has no frame before it, so it blends with itself. The
+		// filter does not use the frame of pendingPrev, so it takes the next copy.
+		if f.submitted == 1 {
+			*f.pendingPrev = *frame
+		} else {
+			f.pendingPrev, f.last = f.last, f.pendingPrev
+		}
+	}
+
 	f.received = true
 	f.mu.Unlock()
+
+	if f.blend {
+		*f.last = *frame
+	}
 
 	select {
 	case f.ready <- struct{}{}:
@@ -176,7 +230,16 @@ func (f *Filter) Process() {
 		return
 	}
 
-	f.render(f.working, f.outputs[target])
+	// The rows of the last render are the rows of the frame before, if the filter
+	// did not skip a frame.
+	if f.blend && f.renderedSeq != 0 && f.renderedSeq+1 == f.workingSeq {
+		f.jobPrevRows = f.rowStores[1-f.storeIndex]
+	}
+
+	f.render(f.working, f.workingPrev, f.outputs[target])
+	if f.blend {
+		f.renderedSeq = f.workingSeq
+	}
 
 	f.mu.Lock()
 	f.latest = target
@@ -196,13 +259,19 @@ func (f *Filter) Run(ctx context.Context) {
 	}
 }
 
-// render filters a frame into an image of Width by Height pixels. Each worker
-// does both stages for a band of source lines, so the linear RGB rows stay in
-// the cache of the worker. A worker also converts the line before and the line
-// after its band.
-func (f *Filter) render(frame *screen.Frame, dst *image.RGBA) {
+// render filters a frame into an image of Width by Height pixels. With frame
+// blending, prev is the frame before frame, else it is nil. Each worker does both
+// stages for a band of source lines, so the linear RGB rows stay in the cache of
+// the worker. A worker also converts the line before and the line after its band.
+func (f *Filter) render(frame, prev *screen.Frame, dst *image.RGBA) {
 	f.jobFrame = frame
+	f.jobPrev = prev
 	f.jobDst = dst
+	f.jobRows = nil
+	if prev != nil {
+		f.jobRows = f.rowStores[f.storeIndex]
+	}
+
 	f.nextChunk.Store(0)
 	f.bandsDone.Add(len(f.start))
 	for _, start := range f.start {
@@ -211,6 +280,14 @@ func (f *Filter) render(frame *screen.Frame, dst *image.RGBA) {
 
 	f.renderBand(0)
 	f.bandsDone.Wait()
+
+	// The store of this render holds the rows of the frame before for the next
+	// render. Process sets jobPrevRows again for a render that can use them.
+	f.renderedSeq = 0
+	f.jobPrevRows = nil
+	if f.jobRows != nil {
+		f.storeIndex = 1 - f.storeIndex
+	}
 }
 
 // runWorker renders a band of each frame that render starts, until Close.
@@ -231,7 +308,7 @@ func (f *Filter) renderBand(worker int) {
 			return
 		}
 		end := min(first+renderChunk, screen.Height)
-		f.renderLines(&f.buffers[worker], f.jobFrame, f.jobDst, first, end)
+		f.renderLines(&f.buffers[worker], f.jobFrame, f.jobPrev, f.jobDst, first, end)
 	}
 }
 
@@ -246,6 +323,8 @@ func (f *Filter) takeFrame() (int, bool) {
 	}
 
 	f.pending, f.working = f.working, f.pending
+	f.pendingPrev, f.workingPrev = f.workingPrev, f.pendingPrev
+	f.workingSeq = f.pendingSeq
 	f.received = false
 
 	for index := range f.outputs {
@@ -257,12 +336,13 @@ func (f *Filter) takeFrame() (int, bool) {
 	return 0, false // not possible with three outputs
 }
 
-// renderLines writes the output rows of source lines first to end-1.
-func (f *Filter) renderLines(buffers *workerBuffers, frame *screen.Frame, dst *image.RGBA, first, end int) {
+// renderLines writes the output rows of source lines first to end-1. With frame
+// blending, prev is the frame before frame, else it is nil.
+func (f *Filter) renderLines(buffers *workerBuffers, frame, prev *screen.Frame, dst *image.RGBA, first, end int) {
 	rows := buffers.rows
 	var lines [kernelTaps][]float32
 	for tap := range kernelTaps - 1 {
-		lines[tap+1] = f.convertLine(frame, first+tap-1, rows[tap+1])
+		lines[tap+1] = f.blendLine(frame, prev, first+tap-1, rows[tap+1], buffers.previous, first, end)
 	}
 
 	for line := first; line < end; line++ {
@@ -273,7 +353,7 @@ func (f *Filter) renderLines(buffers *workerBuffers, frame *screen.Frame, dst *i
 		rows[2] = spare
 		lines[0] = lines[1]
 		lines[1] = lines[2]
-		lines[2] = f.convertLine(frame, line+1, rows[2])
+		lines[2] = f.blendLine(frame, prev, line+1, rows[2], buffers.previous, first, end)
 
 		var rowPixels [Scale][]uint8
 		for subRow := range Scale {
@@ -283,6 +363,50 @@ func (f *Filter) renderLines(buffers *workerBuffers, frame *screen.Frame, dst *i
 
 		composeLine(lines, rowPixels)
 	}
+}
+
+// blendLine makes the linear RGB row of a source line and returns it. With a
+// frame before, the row is the mean of both frames. The worker renders the lines
+// first to end-1 and stores their unblended rows for the next render. Row and
+// scratch are buffers of the worker. For a line outside of the picture, it
+// returns blackRow.
+func (f *Filter) blendLine(frame, prev *screen.Frame, line int, row, scratch []float32, first, end int) []float32 {
+	if prev == nil || line < 0 || line >= screen.Height {
+		return f.convertLine(frame, line, row)
+	}
+
+	// Only the worker of a line writes its stored row. The other workers convert
+	// the line into their own buffers.
+	current := row
+	if line >= first && line < end {
+		current = storedRow(f.jobRows, line)
+	}
+
+	current = f.convertLine(frame, line, current)
+
+	// The CRT stage converts equal pixels to equal rows. The signal modes also
+	// use the phase of the line, which changes on each frame.
+	start := line * screen.Width
+	pixels := frame.Pixels[start : start+screen.Width]
+	prevPixels := prev.Pixels[start : start+screen.Width]
+	if f.decoder == nil && slices.Equal(pixels, prevPixels) {
+		return current
+	}
+
+	var before []float32
+	if f.jobPrevRows != nil {
+		before = storedRow(f.jobPrevRows, line)
+	} else {
+		before = f.convertLine(prev, line, scratch)
+	}
+
+	before = before[:len(current)]
+	row = row[:len(current)]
+	for index, value := range before {
+		row[index] = (current[index] + value) * 0.5
+	}
+
+	return row
 }
 
 // convertLine makes the linear RGB row of a source line in row and returns it.
@@ -313,11 +437,12 @@ func ParseMode(name string) (Mode, error) {
 	return ModeNone, fmt.Errorf("%w: %q", ErrUnknownMode, name)
 }
 
-// newFilter returns a filter for a mode with a number of workers.
-func newFilter(mode Mode, colors ColorFunc, workers int) (*Filter, error) {
+// newFilter returns a filter for a configuration with a number of workers.
+func newFilter(config Config, colors ColorFunc, workers int) (*Filter, error) {
 	initTables()
 
 	f := &Filter{
+		blend:   config.FrameBlending,
 		workers: workers,
 
 		pending: &screen.Frame{},
@@ -327,15 +452,15 @@ func newFilter(mode Mode, colors ColorFunc, workers int) (*Filter, error) {
 		held: -1,
 	}
 
-	switch mode {
+	switch config.Mode {
 	case ModeCRT:
 		f.expand = newExpandTable(linearColors(colors))
 
 	case ModeSVideo, ModeComposite:
-		f.decoder = newNTSCDecoder(newSignalTables(), mode == ModeSVideo)
+		f.decoder = newNTSCDecoder(newSignalTables(), config.Mode == ModeSVideo)
 
 	default:
-		return nil, fmt.Errorf("%w: %s", ErrUnknownMode, mode)
+		return nil, fmt.Errorf("%w: %s", ErrUnknownMode, config.Mode)
 	}
 
 	f.buffers = make([]workerBuffers, workers)
@@ -343,6 +468,19 @@ func newFilter(mode Mode, colors ColorFunc, workers int) (*Filter, error) {
 		buffers := &f.buffers[index]
 		for tap := range buffers.rows {
 			buffers.rows[tap] = make([]float32, Width*channels)
+		}
+
+		if f.blend {
+			buffers.previous = make([]float32, Width*channels)
+		}
+	}
+
+	if f.blend {
+		f.last = &screen.Frame{}
+		f.pendingPrev = &screen.Frame{}
+		f.workingPrev = &screen.Frame{}
+		for index := range f.rowStores {
+			f.rowStores[index] = make([]float32, screen.Height*Width*channels)
 		}
 	}
 
@@ -377,6 +515,12 @@ func linearColors(colors ColorFunc) *[screen.PixelValues][channels]float32 {
 	}
 
 	return table
+}
+
+// storedRow returns the row of a line in a row store.
+func storedRow(store []float32, line int) []float32 {
+	start := line * Width * channels
+	return store[start : start+Width*channels : start+Width*channels]
 }
 
 // blackImage returns an opaque black output image.

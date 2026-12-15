@@ -29,6 +29,7 @@ import (
 // The field order sets the order of the usage output.
 type optionFlags struct {
 	Filter  string `flag:"filter" usage:"display filter: none, crt, svideo or composite" default:"crt"`
+	Blend   bool   `flag:"blend" usage:"blend each frame with the frame before it to remove flicker, use -blend=false to turn off (default: true)" default:"true"`
 	NoGui   bool   `flag:"c" usage:"console mode, disable GUI"`
 	Palette string `flag:"palette" usage:"RGB .pal file (192 or 1536 bytes)"`
 
@@ -153,21 +154,11 @@ func emulatorOptions(options optionFlags, cart *cartridge.Cartridge, input strin
 		opts = append(opts, nes.WithSummaryFeatures())
 	}
 
-	if options.Palette != "" {
-		palette, err := readDisplayPalette(options.Palette)
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, nes.WithDisplayPalette(palette))
+	displayOpts, err := displayOptions(options)
+	if err != nil {
+		return nil, err
 	}
-
-	if options.Filter != "" {
-		filter, err := display.ParseMode(options.Filter)
-		if err != nil {
-			return nil, fmt.Errorf("parsing display filter: %w", err)
-		}
-		opts = append(opts, nes.WithDisplayFilter(filter))
-	}
+	opts = append(opts, displayOpts...)
 
 	if options.Debug {
 		opts = append(opts, nes.WithDebug(options.DebugAddress))
@@ -195,6 +186,36 @@ func emulatorOptions(options optionFlags, cart *cartridge.Cartridge, input strin
 
 	if options.NoPrintf {
 		opts = append(opts, nes.WithDisabledPrintf())
+	}
+
+	return opts, nil
+}
+
+// displayOptions returns the emulator options of the display palette and filter.
+func displayOptions(options optionFlags) ([]nes.Option, error) {
+	var opts []nes.Option
+	if options.Palette != "" {
+		palette, err := readDisplayPalette(options.Palette)
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, nes.WithDisplayPalette(palette))
+	}
+
+	filter := display.ModeNone
+	if options.Filter != "" {
+		var err error
+		filter, err = display.ParseMode(options.Filter)
+		if err != nil {
+			return nil, fmt.Errorf("parsing display filter: %w", err)
+		}
+		opts = append(opts, nes.WithDisplayFilter(filter))
+	}
+
+	// Frame blending needs a filter. Without a filter, the GUI shows the PPU
+	// picture, so the default blending does not apply.
+	if options.Blend && filter != display.ModeNone {
+		opts = append(opts, nes.WithFrameBlending())
 	}
 
 	return opts, nil

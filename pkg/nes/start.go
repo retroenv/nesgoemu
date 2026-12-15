@@ -13,6 +13,10 @@ import (
 // Start runs the NES program until it stops or the context is canceled.
 func Start(ctx context.Context, options ...Option) error {
 	opts := NewOptions(options...)
+	if opts.frameBlending && opts.displayFilter == display.ModeNone {
+		return ErrFrameBlendingWithoutFilter
+	}
+
 	sys, err := NewSystem(opts)
 	if err != nil {
 		return err
@@ -26,7 +30,10 @@ func Start(ctx context.Context, options ...Option) error {
 		guiStarter = sys.setupGUI
 
 		if opts.displayFilter != display.ModeNone {
-			stopFilter, err := sys.startDisplayFilter(ctx, opts.displayFilter)
+			stopFilter, err := sys.startDisplayFilter(ctx, display.Config{
+				FrameBlending: opts.frameBlending,
+				Mode:          opts.displayFilter,
+			})
 			if err != nil {
 				return err
 			}

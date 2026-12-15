@@ -18,7 +18,9 @@ func TestDisplayFilterShowsPPUFrames(t *testing.T) {
 	device, ok := sys.Bus.PPU.(*ppu.PPU)
 	assert.True(t, ok)
 
-	stop, err := sys.startDisplayFilter(t.Context(), display.ModeSVideo)
+	stop, err := sys.startDisplayFilter(t.Context(), display.Config{
+		Mode: display.ModeSVideo,
+	})
 	assert.NoError(t, err)
 	defer stop()
 
@@ -110,6 +112,34 @@ func TestNativeWithoutDisplayFilter(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 256, device.Dimensions().Width)
 	assert.Equal(t, 256, device.Image().Bounds().Dx())
+}
+
+func TestFrameBlendingNeedsDisplayFilter(t *testing.T) {
+	_, err := NewNative(NativeOptions{
+		FrameBlending: true,
+	})
+	assert.ErrorIs(t, err, ErrFrameBlendingWithoutFilter)
+
+	err = Start(t.Context(), WithCartridge(cartridge.New()), WithSavePath(""),
+		WithDisabledAudio(), WithFrameBlending())
+	assert.ErrorIs(t, err, ErrFrameBlendingWithoutFilter)
+}
+
+func TestNativeFrameBlending(t *testing.T) {
+	device, err := NewNative(NativeOptions{
+		DisplayFilter: display.ModeCRT,
+		FrameBlending: true,
+	})
+	assert.NoError(t, err)
+
+	// Without rendering, the PPU shows the backdrop color of palette RAM.
+	device.Write(0x2006, 0x3f)
+	device.Write(0x2006, 0x00)
+	device.Write(0x2007, 0x30)
+	device.Advance(3 * ntscCPUCyclesPerFrame)
+
+	center := display.Height/2 - display.Height/2%display.Scale + 1
+	assert.True(t, device.Image().RGBAAt(display.Width/2, center).G > 0)
 }
 
 func TestNativeRejectsUnknownDisplayFilter(t *testing.T) {

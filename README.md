@@ -13,7 +13,7 @@ sound, a headless mode, and debugging tools.
 ## Features
 
 * **NES emulation** - Emulates the CPU, graphics, sound, controllers, and common cartridge mappers
-* **CRT display filters** - Shows scanlines and a color mask by default, with NTSC S-Video and composite modes
+* **CRT display filters** - Shows scanlines and a color mask by default, with NTSC S-Video and composite modes and frame blending against flicker
 * **Battery saves** - Keeps the save data of battery-backed games in a `.sav` file next to the ROM
 * **Automatic SDL detection** - Uses SDL3 for the window and the sound, or SDL2 if SDL3 is not available
 * **Headless mode** - Runs without a window for tests, traces, and automation

@@ -47,6 +47,34 @@ func TestEmulatorFlags(t *testing.T) {
 	assert.Equal(t, "game.nes", positional.File)
 	assert.Equal(t, -1, options.Entrypoint)
 	assert.Equal(t, "crt", options.Filter)
+	assert.True(t, options.Blend)
+
+	_, err = flags.Parse([]string{"-blend=false", "game.nes"})
+	assert.NoError(t, err)
+	assert.False(t, options.Blend)
+}
+
+// TestDisplayOptionsBlendNeedsFilter checks that frame blending, which is on by
+// default, applies only with a display filter, so -filter none does not fail.
+func TestDisplayOptionsBlendNeedsFilter(t *testing.T) {
+	tests := []struct {
+		blend  bool
+		count  int
+		filter string
+	}{
+		{blend: true, count: 2, filter: "crt"},
+		{blend: false, count: 1, filter: "crt"},
+		{blend: true, count: 1, filter: "none"},
+	}
+
+	for _, tt := range tests {
+		opts, err := displayOptions(optionFlags{
+			Blend:  tt.blend,
+			Filter: tt.filter,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, opts, tt.count)
+	}
 }
 
 func TestEmulatorOptionsRejectsMissingPalette(t *testing.T) {

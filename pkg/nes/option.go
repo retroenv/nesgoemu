@@ -2,6 +2,7 @@ package nes
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 
@@ -12,6 +13,10 @@ import (
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/log"
 )
+
+// ErrFrameBlendingWithoutFilter is returned when frame blending is selected
+// without a display filter.
+var ErrFrameBlendingWithoutFilter = errors.New("frame blending needs a display filter")
 
 // Options contains options for the nesgoemu system.
 type Options struct {
@@ -29,6 +34,7 @@ type Options struct {
 
 	displayFilter  display.Mode
 	displayPalette *ppu.DisplayPalette
+	frameBlending  bool
 	noAudio        bool
 	noGui          bool
 
@@ -208,6 +214,13 @@ func WithLogger(logger *log.Logger) Option {
 // PPU image that frame captures, the debugger, and the MCP server use.
 func WithDisplayFilter(mode display.Mode) Option {
 	return func(opts *Options) { opts.displayFilter = mode }
+}
+
+// WithFrameBlending shows the mean light of each frame and the frame before it in
+// the GUI. It needs a display filter. Like the filter, it does not change the PPU
+// image.
+func WithFrameBlending() Option {
+	return func(opts *Options) { opts.frameBlending = true }
 }
 
 // WithDisplayPalette sets the RGB display palette. It does not change palette RAM.
