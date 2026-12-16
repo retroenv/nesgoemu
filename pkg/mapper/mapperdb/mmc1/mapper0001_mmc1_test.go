@@ -110,6 +110,34 @@ func TestMapperMMC1PRG32KIgnoresLowBit(t *testing.T) {
 	assert.Equal(t, 3, m.Read(0xC000))
 }
 
+func TestMapperMMC1CHR8KIgnoresLowBit(t *testing.T) {
+	// CHR mode 0 ignores the low bit of the CHR bank 0 register and the full
+	// CHR bank 1 register. Before the fix, bank 3 selected the 4K banks 3 and 4.
+	// https://www.nesdev.org/wiki/MMC1#CHR_bank_0_(internal,_$A000-$BFFF)
+	const banks = 8
+	chr := make([]byte, 0x1000*banks)
+	for bank := range banks {
+		chr[bank*0x1000] = byte(bank)
+	}
+
+	m, err := New(mapperbase.New(mappertest.NewBus(&cartridge.Cartridge{
+		CHR: chr,
+		PRG: make([]byte, 0x8000),
+	})))
+	assert.NoError(t, err)
+
+	writeShiftRegister(m, 0xA000, 3)
+	writeShiftRegister(m, 0xC000, 6)
+
+	writeShiftRegister(m, 0x8000, 0b0_11_10) // CHR mode 0
+	assert.Equal(t, 2, m.Read(0x0000))
+	assert.Equal(t, 3, m.Read(0x1000))
+
+	writeShiftRegister(m, 0x8000, 0b1_11_10) // CHR mode 1
+	assert.Equal(t, 3, m.Read(0x0000))
+	assert.Equal(t, 6, m.Read(0x1000))
+}
+
 func TestMapperMMC1IgnoresConsecutiveWrites(t *testing.T) {
 	// A read-modify-write instruction writes on two consecutive cycles. The
 	// MMC1 ignores the second write. Bill & Ted's Excellent Video Game

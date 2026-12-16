@@ -210,13 +210,14 @@ func (m *mapperMMC1) applyControl() error {
 		m.SetPrgWindow(1, -1)
 	}
 
-	m.SetChrWindow(0, m.chrBank0)
 	chrMode := (m.control >> chrModeShift) & chrModeMask
 	if chrMode == 0 {
-		// switch 8 KB at a time
-		m.SetChrWindow(1, m.chrBank0+1)
+		// switch 8 KB at a time, ignoring low bit of bank number
+		m.SetChrWindow(0, m.chrBank0&^1)
+		m.SetChrWindow(1, m.chrBank0|1)
 	} else {
 		// switch two separate 4 KB banks
+		m.SetChrWindow(0, m.chrBank0)
 		m.SetChrWindow(1, m.chrBank1)
 	}
 
