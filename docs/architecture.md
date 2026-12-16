@@ -74,6 +74,13 @@ Graphics events run on the emulation goroutine without a mapper lock held.
 The shared mapper base reports effective CHR mapping changes. Events do not
 declare game frame boundaries.
 
+### Pictures Without a Running System
+
+`ppu.Picture` holds the registers and the memory that make one picture. Its
+`Render` method draws the picture with the PPU and needs no CPU or mapper. A tool
+can use it to show PPU state that it reads from a console or a cartridge. It
+cannot show changes in the middle of a frame.
+
 ## Hardware Topics
 
 | Topic | Page |
