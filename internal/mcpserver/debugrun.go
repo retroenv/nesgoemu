@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/retroenv/nesgoemu/pkg/nes"
+	"github.com/retroenv/retrogolib/app/log"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
-	"github.com/retroenv/retrogolib/log"
 )
 
 // stepOverLimit bounds a step-over or step-out run.

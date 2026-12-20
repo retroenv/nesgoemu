@@ -19,9 +19,9 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/controller"
 	"github.com/retroenv/nesgoemu/pkg/nes"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
+	"github.com/retroenv/retrogolib/app/log"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	"github.com/retroenv/retrogolib/log"
 )
 
 // stepIterationFactor and stepIterationBase bound the loop that services

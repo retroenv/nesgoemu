@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/retroenv/retrogolib/app/log"
 	"github.com/retroenv/retrogolib/cli"
-	"github.com/retroenv/retrogolib/log"
 )
 
 // Transport names.

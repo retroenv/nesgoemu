@@ -11,7 +11,7 @@ How to build, test, and change nesgoemu.
 
 ## Setup
 
-You need Go 1.25 or later and Make. SDL is necessary only to run the GUI.
+You need Go 1.26 or later and Make. SDL is necessary only to run the GUI.
 
 ```bash
 git clone https://github.com/retroenv/nesgoemu.git

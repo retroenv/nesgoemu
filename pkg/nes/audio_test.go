@@ -10,9 +10,9 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/apu"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/assert"
-	"github.com/retroenv/retrogolib/audio"
-	"github.com/retroenv/retrogolib/gui"
-	"github.com/retroenv/retrogolib/renderer"
+	"github.com/retroenv/retrogolib/host/audio"
+	"github.com/retroenv/retrogolib/host/gui"
+	"github.com/retroenv/retrogolib/host/renderer"
 )
 
 // toneProgram enables pulse 1 with a period that plays a 440 Hz tone.

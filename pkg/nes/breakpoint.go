@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/retroenv/retrogolib/app/log"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
-	"github.com/retroenv/retrogolib/log"
 )
 
 // BreakpointKind identifies what a breakpoint matches.

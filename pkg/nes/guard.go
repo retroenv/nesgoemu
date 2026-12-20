@@ -3,7 +3,7 @@ package nes
 import (
 	"fmt"
 
-	"github.com/retroenv/retrogolib/log"
+	"github.com/retroenv/retrogolib/app/log"
 )
 
 // Guard runs fn and converts a panic into an error that names the program

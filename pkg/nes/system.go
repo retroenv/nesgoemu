@@ -18,8 +18,8 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	"github.com/retroenv/retrogolib/gui"
-	"github.com/retroenv/retrogolib/renderer"
+	"github.com/retroenv/retrogolib/host/gui"
+	"github.com/retroenv/retrogolib/host/renderer"
 )
 
 // System implements a NES system.

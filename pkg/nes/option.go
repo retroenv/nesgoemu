@@ -9,9 +9,9 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
+	"github.com/retroenv/retrogolib/app/log"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	"github.com/retroenv/retrogolib/log"
 )
 
 // ErrFrameBlendingWithoutFilter is returned when frame blending is selected

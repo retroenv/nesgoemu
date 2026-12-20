@@ -5,7 +5,7 @@ import (
 
 	"github.com/retroenv/nesgoemu/pkg/apu"
 	"github.com/retroenv/nesgoemu/pkg/apu/output"
-	"github.com/retroenv/retrogolib/audio"
+	"github.com/retroenv/retrogolib/host/audio"
 )
 
 // audioSamplesPerCallback is the number of sample frames that the audio backend

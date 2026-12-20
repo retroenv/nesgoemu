@@ -3,7 +3,7 @@ package nes
 import (
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/nesgoemu/pkg/controller"
-	"github.com/retroenv/retrogolib/input"
+	"github.com/retroenv/retrogolib/host/input"
 )
 
 var controllerMapping = map[input.Key]controller.Button{

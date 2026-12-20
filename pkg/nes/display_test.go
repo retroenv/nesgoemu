@@ -8,8 +8,8 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/assert"
-	"github.com/retroenv/retrogolib/gui"
-	"github.com/retroenv/retrogolib/renderer"
+	"github.com/retroenv/retrogolib/host/gui"
+	"github.com/retroenv/retrogolib/host/renderer"
 )
 
 func TestDisplayFilterShowsPPUFrames(t *testing.T) {

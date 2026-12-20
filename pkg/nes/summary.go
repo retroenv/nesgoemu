@@ -12,7 +12,7 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/feature"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	"github.com/retroenv/retrogolib/renderer"
+	"github.com/retroenv/retrogolib/host/renderer"
 )
 
 // summaryFieldFormat aligns a summary field name and its value.

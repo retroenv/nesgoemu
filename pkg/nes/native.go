@@ -15,9 +15,9 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu/screen"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	"github.com/retroenv/retrogolib/audio"
-	"github.com/retroenv/retrogolib/gui"
-	"github.com/retroenv/retrogolib/input"
+	"github.com/retroenv/retrogolib/host/audio"
+	"github.com/retroenv/retrogolib/host/gui"
+	"github.com/retroenv/retrogolib/host/input"
 )
 
 // nativeMinPRGData is the smallest PRG image, one full $8000-$FFFF window.

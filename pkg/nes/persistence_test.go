@@ -13,7 +13,7 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/assert"
-	"github.com/retroenv/retrogolib/gui"
+	"github.com/retroenv/retrogolib/host/gui"
 )
 
 func TestBatteryRoundTrip(t *testing.T) {

@@ -73,7 +73,7 @@ documentation where available.
 
 ## Quick Start
 
-Install with Go 1.25 or later. The window and the sound also need SDL, see the
+Install with Go 1.26 or later. The window and the sound also need SDL, see the
 [install guide](docs/install.md).
 
 ```bash

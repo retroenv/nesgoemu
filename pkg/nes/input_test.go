@@ -5,7 +5,7 @@ import (
 
 	"github.com/retroenv/nesgoemu/pkg/controller"
 	"github.com/retroenv/retrogolib/assert"
-	"github.com/retroenv/retrogolib/input"
+	"github.com/retroenv/retrogolib/host/input"
 )
 
 func TestBackendControllerInput(t *testing.T) {

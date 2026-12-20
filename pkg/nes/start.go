@@ -6,8 +6,8 @@ import (
 
 	"github.com/retroenv/nesgoemu/pkg/display"
 	"github.com/retroenv/nesgoemu/pkg/nes/debugger"
-	"github.com/retroenv/retrogolib/audio"
-	"github.com/retroenv/retrogolib/gui"
+	"github.com/retroenv/retrogolib/host/audio"
+	"github.com/retroenv/retrogolib/host/gui"
 )
 
 // Start runs the NES program until it stops or the context is canceled.

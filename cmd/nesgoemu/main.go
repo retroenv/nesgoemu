@@ -16,13 +16,13 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/nes"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/retrogolib/app"
+	"github.com/retroenv/retrogolib/app/buildinfo"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
-	_ "github.com/retroenv/retrogolib/audio/sdl2"
-	_ "github.com/retroenv/retrogolib/audio/sdl3"
-	"github.com/retroenv/retrogolib/buildinfo"
 	"github.com/retroenv/retrogolib/cli"
-	_ "github.com/retroenv/retrogolib/gui/sdl2"
-	_ "github.com/retroenv/retrogolib/gui/sdl3"
+	_ "github.com/retroenv/retrogolib/host/audio/sdl2"
+	_ "github.com/retroenv/retrogolib/host/audio/sdl3"
+	_ "github.com/retroenv/retrogolib/host/gui/sdl2"
+	_ "github.com/retroenv/retrogolib/host/gui/sdl3"
 )
 
 // optionFlags holds the command-line options of the emulator.

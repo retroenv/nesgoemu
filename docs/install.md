@@ -2,7 +2,7 @@
 
 ## Install nesgoemu
 
-Install nesgoemu with Go 1.25 or later:
+Install nesgoemu with Go 1.26 or later:
 
 ```bash
 go install github.com/retroenv/nesgoemu/cmd/nesgoemu@latest

@@ -9,9 +9,9 @@ import (
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 	"github.com/retroenv/retrogolib/assert"
-	"github.com/retroenv/retrogolib/audio"
-	"github.com/retroenv/retrogolib/gui"
-	"github.com/retroenv/retrogolib/renderer"
+	"github.com/retroenv/retrogolib/host/audio"
+	"github.com/retroenv/retrogolib/host/gui"
+	"github.com/retroenv/retrogolib/host/renderer"
 )
 
 // newSummaryCartridge returns a mapper 0 cartridge with the reset vector 0x8000.
