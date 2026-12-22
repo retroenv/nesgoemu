@@ -36,11 +36,11 @@ Run `nesgoemu -h` to show all options.
 | `-palette file` | Load an RGB `.pal` file of 192 or 1536 bytes. |
 | **Audio** | |
 | `-m` | Mute the audio output. |
-| `-wav file` | Write the audio to a new WAV file. |
+| `-wav file` | Write the audio to a new WAV file. A failed or interrupted recording removes the file. |
 | `-audio-frames n` | Number of sample frames to write with `-wav`. The default is 441000 (10 seconds). |
 | **Execution** | |
-| `-e address` | Start the CPU at this address. |
-| `-s address` | Stop the execution at this address. |
+| `-e address` | Start the CPU at this address, up to `0xffff`. |
+| `-s address` | Stop the execution at this address, up to `0xffff`. |
 | `-t` | Print a CPU trace. |
 | **Debugging** | |
 | `-d` | Start the web debugger. |

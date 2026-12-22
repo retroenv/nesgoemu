@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -74,7 +75,7 @@ func main() {
 	options, input := readArguments()
 
 	if err := emulateFile(ctx, options, input); err != nil {
-		fmt.Println(fmt.Errorf("emulation failed: %w", err))
+		fmt.Fprintf(os.Stderr, "emulation failed: %v\n", err)
 		os.Exit(1)
 	}
 }
@@ -113,6 +114,10 @@ func printBanner() {
 }
 
 func emulateFile(ctx context.Context, options optionFlags, input string) error {
+	if err := validateAddresses(options); err != nil {
+		return err
+	}
+
 	cart, err := readCartridge(input)
 	if err != nil {
 		return err
@@ -135,6 +140,19 @@ func emulateFile(ctx context.Context, options optionFlags, input string) error {
 
 	if err := nes.Start(ctx, append(opts, mediaOption)...); err != nil {
 		return fmt.Errorf("starting emulator: %w", err)
+	}
+
+	return nil
+}
+
+// validateAddresses rejects addresses above the CPU address space. A negative
+// value means that the option is not set.
+func validateAddresses(options optionFlags) error {
+	if options.Entrypoint > math.MaxUint16 {
+		return fmt.Errorf("option -e: address 0x%x is above 0xffff", options.Entrypoint)
+	}
+	if options.StopAt > math.MaxUint16 {
+		return fmt.Errorf("option -s: address 0x%x is above 0xffff", options.StopAt)
 	}
 
 	return nil
@@ -235,6 +253,7 @@ func readCartridge(path string) (*cartridge.Cartridge, error) {
 	return cart, nil
 }
 
+// recordWAV records to a new file. It removes the file when the recording fails.
 func recordWAV(ctx context.Context, cart *cartridge.Cartridge, mediaOption nes.Option, options optionFlags) error {
 	sys, err := nes.NewSystem(nes.NewOptions(nes.WithCartridge(cart), mediaOption, nes.WithSavePath("")))
 	if err != nil {
@@ -248,16 +267,22 @@ func recordWAV(ctx context.Context, cart *cartridge.Cartridge, mediaOption nes.O
 	if err != nil {
 		return fmt.Errorf("creating WAV file: %w", err)
 	}
+
 	err = sys.WriteWAV(ctx, file, options.AudioFrames)
-	closeErr := file.Close()
-	if err != nil {
-		return fmt.Errorf("recording WAV file: %w", err)
-	}
-	if closeErr != nil {
-		return fmt.Errorf("closing WAV file: %w", closeErr)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
 	}
 
-	return nil
+	if err == nil {
+		return nil
+	}
+
+	err = fmt.Errorf("recording WAV file: %w", err)
+	if removeErr := os.Remove(options.WAV); removeErr != nil {
+		return errors.Join(err, fmt.Errorf("removing incomplete WAV file: %w", removeErr))
+	}
+
+	return err
 }
 
 // readDisplayPalette reads and parses an RGB .pal file.

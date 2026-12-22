@@ -1,9 +1,15 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"io"
+	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/retroenv/nesgoemu/pkg/display"
@@ -22,10 +28,7 @@ func TestReadCartridge(t *testing.T) {
 
 	want := cartridge.New()
 	want.PRG[0] = 0x42
-	file, err := os.Create(path)
-	assert.NoError(t, err)
-	assert.NoError(t, want.Save(file))
-	assert.NoError(t, file.Close())
+	saveCartridge(t, path, want)
 	got, err := readCartridge(path)
 	assert.NoError(t, err)
 	assert.Equal(t, want.PRG, got.PRG)
@@ -106,12 +109,9 @@ func TestEmulateFileRejectsInvalidMapper128Layout(t *testing.T) {
 		Submapper: 1,
 	}
 
-	file, err := os.Create(path)
-	assert.NoError(t, err)
-	assert.NoError(t, cart.Save(file))
-	assert.NoError(t, file.Close())
+	saveCartridge(t, path, cart)
 
-	err = emulateFile(t.Context(), optionFlags{}, path)
+	err := emulateFile(t.Context(), optionFlags{}, path)
 	assert.ErrorContains(t, err, "submapper 0 layout")
 }
 
@@ -145,4 +145,112 @@ func TestROMMediaOpensRequestedPath(t *testing.T) {
 	assert.ErrorIs(t, err, os.ErrNotExist)
 	_, err = media.open("../frames.dat")
 	assert.ErrorContains(t, err, "invalid media path")
+}
+
+func TestEmulateFileRejectsLargeAddress(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "game.nes")
+	saveCartridge(t, path, cartridge.New())
+
+	const large = 0x1c000
+	for _, wav := range []string{"", filepath.Join(t.TempDir(), "audio.wav")} {
+		err := emulateFile(t.Context(), optionFlags{
+			Entrypoint: large,
+			NoGui:      true,
+			StopAt:     0x8000,
+			WAV:        wav,
+		}, path)
+		assert.ErrorContains(t, err, "option -e: address 0x1c000")
+
+		err = emulateFile(t.Context(), optionFlags{
+			Entrypoint: 0x8000,
+			NoGui:      true,
+			StopAt:     large,
+			WAV:        wav,
+		}, path)
+		assert.ErrorContains(t, err, "option -s: address 0x1c000")
+	}
+}
+
+// TestFailedRecordingAllowsRetry checks that a failed recording removes its
+// incomplete file. The file blocked the next recording before.
+func TestFailedRecordingAllowsRetry(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "game.nes")
+	saveCartridge(t, path, cartridge.New())
+	options := optionFlags{
+		AudioFrames: math.MaxUint32,
+		Entrypoint:  0x8000,
+		StopAt:      -1,
+		WAV:         filepath.Join(dir, "audio.wav"),
+	}
+
+	assert.ErrorContains(t, emulateFile(t.Context(), options, path), "exceeds the WAV size limit")
+	_, err := os.Stat(options.WAV)
+	assert.ErrorIs(t, err, os.ErrNotExist)
+
+	options.AudioFrames = 10
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	assert.ErrorIs(t, emulateFile(ctx, options, path), context.Canceled)
+	_, err = os.Stat(options.WAV)
+	assert.ErrorIs(t, err, os.ErrNotExist)
+
+	assert.NoError(t, emulateFile(t.Context(), options, path))
+	info, err := os.Stat(options.WAV)
+	assert.NoError(t, err)
+	assert.Equal(t, int64(44+2*10), info.Size())
+}
+
+// TestRecordingKeepsExistingFile checks that a recording does not change or
+// remove a file that it did not create.
+func TestRecordingKeepsExistingFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "game.nes")
+	saveCartridge(t, path, cartridge.New())
+	wav := filepath.Join(dir, "audio.wav")
+	assert.NoError(t, os.WriteFile(wav, []byte("keep"), 0o600))
+
+	err := emulateFile(t.Context(), optionFlags{
+		AudioFrames: 10,
+		Entrypoint:  0x8000,
+		StopAt:      -1,
+		WAV:         wav,
+	}, path)
+	assert.ErrorIs(t, err, os.ErrExist)
+
+	data, err := os.ReadFile(wav)
+	assert.NoError(t, err)
+	assert.Equal(t, "keep", string(data))
+}
+
+func saveCartridge(t *testing.T, path string, cart *cartridge.Cartridge) {
+	t.Helper()
+
+	file, err := os.Create(path)
+	assert.NoError(t, err)
+	assert.NoError(t, cart.Save(file))
+	assert.NoError(t, file.Close())
+}
+
+// TestMainPrintsErrorsToStderr runs the program in a child process, because
+// main ends the process.
+func TestMainPrintsErrorsToStderr(t *testing.T) {
+	const childVariable = "NESGOEMU_TEST_MAIN"
+	if os.Getenv(childVariable) != "" {
+		os.Args = []string{"nesgoemu", "missing.nes"}
+		main()
+		return
+	}
+
+	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestMainPrintsErrorsToStderr$")
+	command.Env = append(os.Environ(), childVariable+"=1")
+	var stderr, stdout bytes.Buffer
+	command.Stderr = &stderr
+	command.Stdout = &stdout
+
+	exit, ok := errors.AsType[*exec.ExitError](command.Run())
+	assert.True(t, ok)
+	assert.Equal(t, 1, exit.ExitCode())
+	assert.Contains(t, stderr.String(), "emulation failed: ")
+	assert.False(t, strings.Contains(stdout.String(), "emulation failed"))
 }
