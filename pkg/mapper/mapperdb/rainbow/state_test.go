@@ -100,3 +100,33 @@ func TestStateRejectsInvalidOAMPages(t *testing.T) {
 		})
 	}
 }
+
+// TestLoadStateReplacesFlashMode checks that a snapshot with idle flash ends the
+// flash mode of the live mapper. The record does not contain zero fields.
+func TestLoadStateReplacesFlashMode(t *testing.T) {
+	m := newTestMapper(t, 0x8000, 0x2000)
+	var saved bytes.Buffer
+	assert.NoError(t, m.SaveState(&saved))
+
+	active := flash{
+		Bypass: true,
+		ID:     true,
+		Phase:  flashProgram,
+	}
+	m.prgFlash = active
+	m.chrFlash = active
+	assert.NoError(t, m.LoadState(bytes.NewReader(saved.Bytes())))
+	assert.Equal(t, flash{}, m.prgFlash)
+	assert.Equal(t, flash{}, m.chrFlash)
+}
+
+func TestFailedLoadStateKeepsHostname(t *testing.T) {
+	m := newTestMapper(t, 0x8000, 0x2000)
+	m.esp.server.hostname = []byte("saved")
+	var saved bytes.Buffer
+	assert.NoError(t, m.SaveState(&saved))
+
+	m.esp.server.hostname = []byte("lives")
+	assert.Error(t, m.LoadState(bytes.NewReader(saved.Bytes()[:saved.Len()-1])))
+	assert.Equal(t, []byte("lives"), m.esp.server.hostname)
+}

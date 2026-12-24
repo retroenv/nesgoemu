@@ -47,8 +47,14 @@ func LoadState(r io.Reader, m bus.Mapper) error {
 	switch device := m.(type) {
 	case customSnapshot:
 		err = device.LoadState(r)
+
 	case archiveSnapshot:
-		err = device.TransferState(stateio.NewReader(r))
+		archive := stateio.NewReader(r)
+		err = device.TransferState(archive)
+		if err == nil {
+			err = archive.End()
+		}
+
 	default:
 		return errors.New("mapper does not support snapshots")
 	}

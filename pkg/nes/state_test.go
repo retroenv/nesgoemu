@@ -146,3 +146,33 @@ func TestSystemStateRejectsDifferentHeader(t *testing.T) {
 	assert.NoError(t, err)
 	assert.ErrorContains(t, other.LoadState(data), "ROM differs")
 }
+
+// TestSystemStateRestoresRainbowMemory reads the mapper memory and registers
+// after a restore. A comparison of two snapshots does not find state that both
+// of them lack.
+func TestSystemStateRestoresRainbowMemory(t *testing.T) {
+	const (
+		fpgaRAMAddress      = 0x5000
+		fpgaRAMValue        = 0xab
+		prgModeAddress      = 0x4100
+		prgModeValue        = 3
+		prgRAMBankAddress   = 0x4106
+		prgRAMBankSelectRAM = 0x80
+		prgRAMValue         = 0xcd
+	)
+
+	sys := newSnapshotTestSystem(t, rainbowMapperID)
+	sys.Bus.Mapper.Write(fpgaRAMAddress, fpgaRAMValue)
+	sys.Bus.Mapper.Write(prgRAMBankAddress, prgRAMBankSelectRAM)
+	sys.Bus.Mapper.Write(mapperbase.PRGRAMStart, prgRAMValue)
+	sys.Bus.Mapper.Write(prgModeAddress, prgModeValue)
+
+	data, err := sys.SaveState()
+	assert.NoError(t, err)
+
+	next := newSnapshotTestSystem(t, rainbowMapperID)
+	assert.NoError(t, next.LoadState(data))
+	assert.Equal(t, byte(fpgaRAMValue), next.Bus.Mapper.Read(fpgaRAMAddress))
+	assert.Equal(t, byte(prgRAMValue), next.Bus.Mapper.Read(mapperbase.PRGRAMStart))
+	assert.Equal(t, byte(prgModeValue), next.Bus.Mapper.Read(prgModeAddress))
+}

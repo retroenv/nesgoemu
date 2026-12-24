@@ -52,6 +52,10 @@ func (m *Mapper) LoadState(reader io.Reader) error {
 	next.chrRAM = nil
 	next.esp.pending = nil
 	next.esp.queue = nil
+	next.esp.server.hostname = nil
+	// The encoder omits zero struct fields, so the live flash state must not stay.
+	next.prgFlash = flash{}
+	next.chrFlash = flash{}
 	for _, field := range next.stateFields() {
 		if err := decoder.Decode(field); err != nil {
 			return fmt.Errorf("reading Rainbow state: %w", err)

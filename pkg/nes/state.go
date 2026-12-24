@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/retroenv/nesgoemu/internal/stateio"
+	"github.com/retroenv/nesgoemu/pkg/mapper"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 )
 
@@ -21,19 +22,19 @@ var ErrStateUnsupported = errors.New("mapper does not support direct snapshots")
 // SaveState serializes device state at an instruction boundary.
 // Stop emulation and the audio worker before calling it.
 func (sys *System) SaveState() ([]byte, error) {
-	mapper, ok := sys.Bus.Mapper.(stateMapper)
-	if !ok {
+	format := mapper.SnapshotFormat(sys.Bus.Mapper)
+	if format == "" {
 		return nil, ErrStateUnsupported
 	}
 
 	var mapperData bytes.Buffer
-	if err := mapper.TransferState(stateio.NewWriter(&mapperData)); err != nil {
+	if err := mapper.SaveState(&mapperData, sys.Bus.Mapper); err != nil {
 		return nil, fmt.Errorf("saving mapper: %w", err)
 	}
 
 	var out bytes.Buffer
 	archive := stateio.NewWriter(&out)
-	header, err := sys.stateHeader(mapper.SnapshotFormat())
+	header, err := sys.stateHeader(format)
 	if err != nil {
 		return nil, err
 	}
@@ -55,10 +56,10 @@ func (sys *System) SaveState() ([]byte, error) {
 }
 
 // LoadState restores a snapshot into a new, stopped system with the same ROM.
-// On error, discard this system. The caller must limit the input to 64 MiB.
+// On error, discard this system. It rejects input above 64 MiB.
 func (sys *System) LoadState(data []byte) error {
-	mapper, ok := sys.Bus.Mapper.(stateMapper)
-	if !ok {
+	format := mapper.SnapshotFormat(sys.Bus.Mapper)
+	if format == "" {
 		return ErrStateUnsupported
 	}
 
@@ -73,7 +74,7 @@ func (sys *System) LoadState(data []byte) error {
 		return fmt.Errorf("transferring nes state: %w", err)
 	}
 
-	expected, err := sys.stateHeader(mapper.SnapshotFormat())
+	expected, err := sys.stateHeader(format)
 	if err != nil {
 		return err
 	}
@@ -82,13 +83,8 @@ func (sys *System) LoadState(data []byte) error {
 		return errors.New("snapshot version, mapper, or ROM differs")
 	}
 
-	mapperArchive := stateio.NewReader(bytes.NewReader(mapperData))
-	if err := mapper.TransferState(mapperArchive); err != nil {
+	if err := mapper.LoadState(bytes.NewReader(mapperData), sys.Bus.Mapper); err != nil {
 		return fmt.Errorf("restoring mapper: %w", err)
-	}
-
-	if err := mapperArchive.End(); err != nil {
-		return fmt.Errorf("checking mapper state end: %w", err)
 	}
 
 	if err := sys.transferState(archive); err != nil {
@@ -160,11 +156,6 @@ func (sys *System) transferState(archive *stateio.Archive) error {
 	}
 
 	return nil
-}
-
-type stateMapper interface {
-	TransferState(*stateio.Archive) error
-	SnapshotFormat() string
 }
 
 type systemStateHeader struct {
