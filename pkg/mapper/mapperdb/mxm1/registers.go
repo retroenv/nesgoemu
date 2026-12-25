@@ -3,7 +3,7 @@ package mxm1
 import "github.com/retroenv/nesgoemu/pkg/feature"
 
 func (m *Mapper) writeRegister(address uint16, value byte) {
-	if m.isMapper801 && m.writeBank801(address, value) {
+	if m.isMapper801 && (m.writeBank801(address, value) || m.writeRemap801(address, value)) {
 		return
 	}
 
@@ -105,16 +105,7 @@ func (m *Mapper) writePatternRegisters(address uint16, value byte) {
 func (m *Mapper) writeCHRBank(slot byte, high bool, value byte, ram bool) {
 	m.MarkFeature(feature.CHRBanking)
 	setBankByte(&m.chrBanks[slot], high, value)
-	w := window{
-		data:   m.chrROM,
-		offset: int(m.chrBanks[slot]) * chrBankSize,
-	}
-	if ram {
-		w.data = m.ram
-		w.writable = true
-	}
-
-	m.ppuWindows[slot] = w
+	m.ppuWindows[slot] = m.graphicsWindow(m.chrBanks[slot], chrBankSize, ram)
 }
 
 func (m *Mapper) writeIRQRegisters(address uint16, value byte) {
@@ -167,16 +158,7 @@ func (m *Mapper) writeNametableRegisters(address uint16, value byte) {
 		m.MarkFeature(feature.NameTableBanking)
 		slot := int(m.nametable.selected)
 		if m.nametable.enabled {
-			w := window{
-				data:   m.chrROM,
-				offset: int(m.nametable.banks[slot]) * ntBankSize,
-			}
-			if m.ntRAM[slot] {
-				w.data = m.ram
-				w.writable = true
-			}
-
-			m.ntWindows[slot] = w
+			m.ntWindows[slot] = m.graphicsWindow(m.nametable.banks[slot], ntBankSize, m.ntRAM[slot])
 		}
 	}
 }
@@ -263,25 +245,6 @@ func (m *Mapper) writeRemapRegisters(address uint16, value byte) {
 
 	case regRemapPage:
 		m.remapPage = value & remapPageMask
-		if m.isMapper801 {
-			m.remapPage &= controlEnable
-		}
-
-	case reg801RemapOffset:
-		if m.isMapper801 {
-			m.remapOffset801 = value
-		}
-
-	case reg801RemapNTFlip:
-		if m.isMapper801 {
-			m.remapNTFlip801 = value&controlEnable != 0
-		}
-
-	case reg801RemapPosition, reg801RemapPositionAlias:
-		if m.isMapper801 {
-			// These ports set the table index. PPUSCROLL sets the ordinary row.
-			m.remapPosition801 = value
-		}
 	}
 }
 

@@ -34,6 +34,7 @@ const (
 )
 
 const (
+	remapPageMask801        = 0x01
 	remapStart801           = 80
 	nameTableHeight801      = 240
 	verticalNameTableBit801 = 0x0800
@@ -55,12 +56,11 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 		m.prgFlags[m.prgSelect] = value & bankSourceRAM
 		m.mapSelectedCPU()
 
-	case reg801PRGBankHigh, reg801PRGBankLow:
-		if address == reg801PRGBankHigh {
-			value &= prgBankHighMask801
-		}
+	case reg801PRGBankHigh:
+		m.writePRGBank(true, value&prgBankHighMask801)
 
-		m.writePRGBank(address == reg801PRGBankHigh, value)
+	case reg801PRGBankLow:
+		m.writePRGBank(false, value)
 
 	case reg801CHRSelect:
 		m.chrSelect = value & chrSelectMask801
@@ -88,6 +88,28 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 
 	case regAlternateHigh:
 		m.writeCPURegisters(address, value&controlEnable)
+
+	default:
+		return false
+	}
+
+	return true
+}
+
+func (m *Mapper) writeRemap801(address uint16, value byte) bool {
+	switch address {
+	case regRemapPage:
+		m.remapPage = value & remapPageMask801
+
+	case reg801RemapOffset:
+		m.remapOffset801 = value
+
+	case reg801RemapNTFlip:
+		m.remapNTFlip801 = value&controlEnable != 0
+
+	case reg801RemapPosition, reg801RemapPositionAlias:
+		// These ports set the table index. PPUSCROLL sets the ordinary row.
+		m.remapPosition801 = value
 
 	default:
 		return false

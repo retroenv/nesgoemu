@@ -7,8 +7,6 @@ import (
 	"github.com/retroenv/nesgoemu/internal/stateio"
 )
 
-const registerStateErrorFormat = "transferring MXM-1 registers: %w"
-
 // SnapshotFormat identifies the direct mapper state format.
 func (*Mapper) SnapshotFormat() string { return "mxm1-v1" }
 
@@ -17,10 +15,7 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	if err := m.Base.TransferState(archive); err != nil {
 		return fmt.Errorf("transferring MXM-1 base: %w", err)
 	}
-	if err := m.transferRegistersA(archive); err != nil {
-		return err
-	}
-	if err := m.transferRegistersB(archive); err != nil {
+	if err := m.transferRegisters(archive); err != nil {
 		return err
 	}
 	if err := archive.Values(&m.fetch.dummyAttribute); err != nil {
@@ -40,7 +35,7 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 
 func (m *Mapper) transferWindow(archive *stateio.Archive, w *window) error {
 	source := 0
-	memories := [][]byte{nil, m.prgROM, m.chrROM, m.ram, m.chrMemory}
+	memories := [][]byte{nil, m.prgROM, m.chrROM, m.ram}
 
 	if !archive.Reading() && len(w.data) > 0 {
 		source = -1
@@ -69,59 +64,25 @@ func (m *Mapper) transferWindow(archive *stateio.Archive, w *window) error {
 	return nil
 }
 
-func (m *Mapper) transferRegistersA(archive *stateio.Archive) error {
-	if err := archive.Values(&m.prgMode, &m.prgSelect, &m.prgFlags, &m.prgBanks, &m.readLatch, &m.altEnabled); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
+// transferRegisters keeps the field order of the snapshot format.
+func (m *Mapper) transferRegisters(archive *stateio.Archive) error {
+	if err := archive.Values(
+		&m.prgMode, &m.prgSelect, &m.prgFlags, &m.prgBanks, &m.readLatch, &m.altEnabled,
+		&m.altRAM, &m.altBank, &m.chrMode, &m.chrSelect, &m.chrRAM, &m.chrBanks,
+		&m.irqEnabled, &m.irqTarget, &m.irqOffset, &m.scanline, &m.irqPending, &m.previousPending,
+		&m.irqPhase, &m.readInhibit, &m.descriptor.enabled, &m.attributeMode, &m.descriptor.selected, &m.descriptorRAM,
+		&m.patternRAM, &m.descriptor.banks, &m.manualScroll, &m.verticalPosition, &m.nametable.enabled, &m.ntMode,
+		&m.nametable.selected, &m.ntRAM, &m.nametable.banks,
+		&m.wideBanks, &m.spriteMode, &m.secondPlane, &m.spriteSecondPlane, &m.writeBank, &m.copySource,
+		&m.copyDestination, &m.copyFrom, &m.copyTo, &m.metatileEnabled, &m.metatileTables, &m.metatileStride,
+		&m.metatileFrame, &m.remapEnabled, &m.remapTable, &m.remapCursor, &m.remapPage, &m.streamCursor,
+		&m.remapNTFlip801, &m.remapOffset801, &m.remapPosition801,
+		&m.ppuRegisters, &m.scrollDirty, &m.fetch.lastAddress, &m.fetch.repeatCount, &m.fetch.frameStart, &m.fetch.inFrame,
+		&m.fetch.nameReads, &m.fetch.previousNameReads, &m.fetch.metatileFetchesLeft, &m.fetch.metatileLow, &m.fetch.metatileHigh, &m.fetch.metatilePalette,
+		&m.fetch.descriptorFetchesLeft, &m.fetch.tileOffset, &m.fetch.tileTable, &m.fetch.tileFineY,
+	); err != nil {
+		return fmt.Errorf("transferring MXM-1 registers: %w", err)
 	}
 
-	if err := archive.Values(&m.altRAM, &m.altBank, &m.chrMode, &m.chrSelect, &m.chrRAM, &m.chrBanks); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.irqEnabled, &m.irqTarget, &m.irqOffset, &m.scanline, &m.irqPending, &m.previousPending); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.irqPhase, &m.readInhibit, &m.descriptor.enabled, &m.attributeMode, &m.descriptor.selected, &m.descriptorRAM); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.patternRAM, &m.descriptor.banks, &m.manualScroll, &m.verticalPosition, &m.nametable.enabled, &m.ntMode); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-	if err := archive.Values(&m.nametable.selected, &m.ntRAM, &m.nametable.banks); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-	return nil
-}
-
-func (m *Mapper) transferRegistersB(archive *stateio.Archive) error {
-	if err := archive.Values(&m.wideBanks, &m.spriteMode, &m.secondPlane, &m.spriteSecondPlane, &m.writeBank, &m.copySource); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.copyDestination, &m.copyFrom, &m.copyTo, &m.metatileEnabled, &m.metatileTables, &m.metatileStride); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.metatileFrame, &m.remapEnabled, &m.remapTable, &m.remapCursor, &m.remapPage, &m.streamCursor); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.remapNTFlip801, &m.remapOffset801, &m.remapPosition801); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.ppuRegisters, &m.scrollDirty, &m.fetch.lastAddress, &m.fetch.repeatCount, &m.fetch.frameStart, &m.fetch.inFrame); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.fetch.nameReads, &m.fetch.previousNameReads, &m.fetch.metatileFetchesLeft, &m.fetch.metatileLow, &m.fetch.metatileHigh, &m.fetch.metatilePalette); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
-
-	if err := archive.Values(&m.fetch.descriptorFetchesLeft, &m.fetch.tileOffset, &m.fetch.tileTable, &m.fetch.tileFineY); err != nil {
-		return fmt.Errorf(registerStateErrorFormat, err)
-	}
 	return nil
 }

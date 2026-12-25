@@ -2,11 +2,11 @@ package mxm1
 
 import "github.com/retroenv/retrogolib/arch/system/nes"
 
+const name = "MXM-1"
+
 // Register names describe mapper 800 in the demo package. The readback and
 // write layouts overlap but are not symmetric, so their ranges have separate
 // names. These addresses do not apply to the older mapper-220 minimapper.
-const name = "MXM-1"
-
 const (
 	// The emulator returns these bytes at $5000-$5005 for compatibility.
 	// In the Hover Boots FPGA, SPI configuration affects the read of $5000.

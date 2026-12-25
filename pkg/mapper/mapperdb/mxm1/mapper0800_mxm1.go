@@ -165,7 +165,7 @@ type Mapper struct {
 	registers
 	fetch fetchState
 
-	prgROM, chrROM, ram, chrMemory []byte
+	prgROM, chrROM, ram []byte
 
 	cpuWindows [cpuWindowCount]window
 	ntWindows  [ntWindowCount]window
@@ -329,10 +329,6 @@ func (m *Mapper) State() bus.MapperState {
 	return state
 }
 
-// MemorySizes reports the sizes of the real backing memory, including the
-// extra nametable page of MXM.
-func (m *Mapper) MemorySizes() (int, int) { return len(m.ram), len(m.chrMemory) }
-
 func (m *Mapper) readNameTable(address uint16) (byte, bool) {
 	return m.readVRAM(address), true
 }
@@ -453,13 +449,13 @@ func newMapper(base *mapperbase.Base, isMapper801 bool) (bus.Mapper, error) {
 		isMapper801: isMapper801,
 		prgROM:      cart.PRG,
 		chrROM:      cart.CHR,
-		ram:         make([]byte, ramSize+ntBankSize),
-		chrMemory:   make([]byte, chrSize),
+		// MXM adds one nametable page to the PRG RAM of the header.
+		ram: make([]byte, ramSize+ntBankSize),
 	}
 
 	m.SetName(name)
 	m.SetPrgRAM(m.ram)
-	m.SetChrRAM(m.chrMemory)
+	m.SetChrRAM(make([]byte, chrSize)) // No register maps this memory.
 	m.SetPrgWindowSize(prgBankSize)
 	m.SetChrWindowSize(chrBankSize)
 	if err := m.Base.Initialize(); err != nil {

@@ -128,16 +128,6 @@ func newTestMapper(t *testing.T) (*Mapper, *bus.Bus) {
 	return m, b
 }
 
-func featureUsed(m *Mapper, id feature.ID) bool {
-	for _, usage := range m.Features() {
-		if usage.ID == id {
-			return usage.Used
-		}
-	}
-
-	return false
-}
-
 // A matching mapper number does not make the protocol of another submapper
 // compatible. The constructor rejects it before it installs nametable hooks or
 // memory mappings.
@@ -186,9 +176,9 @@ func TestPRGBanksReadbackAndInterruptContext(t *testing.T) {
 		assert.Equal(t, byte(bank), m.Read(regPRGReadback+2+uint16(slot)*prgReadbackStride))
 	}
 
-	assert.False(t, featureUsed(m, feature.AlternateBank))
+	assert.False(t, mappertest.FeatureUsed(m, feature.AlternateBank))
 	m.Write(regAlternateMode, controlEnable)
-	assert.True(t, featureUsed(m, feature.AlternateBank))
+	assert.True(t, mappertest.FeatureUsed(m, feature.AlternateBank))
 	m.Write(regAlternateRAM, bankSourceRAM)
 	m.Write(regAlternateHigh, 0)
 	m.Write(regAlternateLow, alternateRAMBank)
@@ -216,10 +206,10 @@ func TestGraphicsCPUWindowReadHideAndDeferredMapping(t *testing.T) {
 	selectCPU(m, bankSourceRAM|prgGraphicsLatch|firstPRGSlot, ramBank)
 	m.Write(windowAddress, 0x94)
 	assert.Equal(t, byte(0x94), m.ram[ramBank*prgBankSize+windowOffset])
-	assert.False(t, featureUsed(m, feature.GraphicsReadLatch))
+	assert.False(t, mappertest.FeatureUsed(m, feature.GraphicsReadLatch))
 	assert.Equal(t, byte(0), m.Read(windowAddress))
 	assert.Equal(t, byte(0x94), m.Read(regGraphicsLatch))
-	assert.True(t, featureUsed(m, feature.GraphicsReadLatch))
+	assert.True(t, mappertest.FeatureUsed(m, feature.GraphicsReadLatch))
 
 	// A change of the selection flags alone does not apply a new mapping.
 	m.Write(regPRGSelect, firstPRGSlot)
@@ -267,10 +257,10 @@ func TestPPUBankingAndBankedWrites(t *testing.T) {
 
 	m.Write(regWriteBankHigh, 0)
 	m.Write(regWriteBankLow, uploadBank)
-	assert.False(t, featureUsed(m, feature.PPUWriteBanking))
+	assert.False(t, mappertest.FeatureUsed(m, feature.PPUWriteBanking))
 	b.NameTable.Write(nameAddress, 0x86)
 	assert.Equal(t, byte(0x86), m.ram[uploadOffset])
-	assert.True(t, featureUsed(m, feature.PPUWriteBanking))
+	assert.True(t, mappertest.FeatureUsed(m, feature.PPUWriteBanking))
 	assert.Equal(t, byte(0x42), m.ram[readOffset])
 
 	m.Write(regNametableMode, 0)
@@ -290,7 +280,7 @@ func TestBlockCopySourcesAndForwardOverlap(t *testing.T) {
 	// A copy outside the memory does not happen and does not mark the feature.
 	m.Write(regCopyToHigh, 0xff)
 	m.Write(regCopyCount, 0xff)
-	assert.False(t, featureUsed(m, feature.BlockCopy))
+	assert.False(t, mappertest.FeatureUsed(m, feature.BlockCopy))
 
 	for _, test := range []struct{ source, want byte }{
 		{copySourcePRG, prgData},
@@ -312,7 +302,7 @@ func TestBlockCopySourcesAndForwardOverlap(t *testing.T) {
 		assert.Equal(t, test.want, m.ram[prgBankSize+markerOffset])
 	}
 
-	assert.True(t, featureUsed(m, feature.BlockCopy))
+	assert.True(t, mappertest.FeatureUsed(m, feature.BlockCopy))
 
 	m.ram[2*prgBankSize+markerOffset] = 0xff
 	m.Write(regCopySource, copySourceRAM)
@@ -406,7 +396,7 @@ func TestMetatilesAndAnimationIndirection(t *testing.T) {
 		assert.Equal(t, []byte{0x20, 0x40}[planeSet], m.Read(highPlaneAddress))
 	}
 
-	assert.True(t, featureUsed(m, feature.MetatileAnimation))
+	assert.True(t, mappertest.FeatureUsed(m, feature.MetatileAnimation))
 }
 
 // The test checks all graphics mode features after each set of register writes.
@@ -419,7 +409,7 @@ func TestGraphicsModeFeatures(t *testing.T) {
 			}
 
 			for _, id := range graphicsModeFeatures {
-				assert.Equal(t, slices.Contains(test.want, id), featureUsed(m, id), id)
+				assert.Equal(t, slices.Contains(test.want, id), mappertest.FeatureUsed(m, id), id)
 			}
 		})
 	}
@@ -521,10 +511,10 @@ func TestPPUWriteTapAndReset(t *testing.T) {
 	m, _ := newTestMapper(t)
 
 	m.ObservePPURegisterWrite(register.PPU_SCROLL, 17)
-	assert.False(t, featureUsed(m, feature.PPURegisterCapture))
+	assert.False(t, mappertest.FeatureUsed(m, feature.PPURegisterCapture))
 	_ = m.Read(0)
 	assert.Equal(t, byte(17), m.verticalPosition)
-	assert.True(t, featureUsed(m, feature.PPURegisterCapture))
+	assert.True(t, mappertest.FeatureUsed(m, feature.PPURegisterCapture))
 
 	m.ObservePPURegisterWrite(register.PPU_SCROLL+ppuRegisterCount, 99)
 	_ = m.Read(0)

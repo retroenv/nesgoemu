@@ -29,7 +29,7 @@ func TestStateKeepsEffectiveWindowsAndRegisterLatches(t *testing.T) {
 		writable: true,
 	}
 	m.ppuWindows[0] = window{
-		data:     m.chrMemory,
+		data:     m.ram,
 		offset:   0,
 		writable: true,
 	}
@@ -50,7 +50,7 @@ func TestStateKeepsEffectiveWindowsAndRegisterLatches(t *testing.T) {
 	assert.Equal(t, byte(2), next.fetch.metatileFetchesLeft)
 	assert.Equal(t, byte(3), next.fetch.metatileLow)
 	assert.True(t, &next.cpuWindows[2].data[0] == &next.ram[0])
-	assert.True(t, &next.ppuWindows[0].data[0] == &next.chrMemory[0])
+	assert.True(t, &next.ppuWindows[0].data[0] == &next.ram[0])
 	assert.Equal(t, byte(ramValue), next.cpuWindows[2].data[0])
 	var after bytes.Buffer
 	assert.NoError(t, next.TransferState(stateio.NewWriter(&after)))

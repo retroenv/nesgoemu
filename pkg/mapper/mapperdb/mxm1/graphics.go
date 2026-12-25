@@ -133,7 +133,7 @@ func (m *Mapper) readVRAM(address uint16) byte {
 
 	slot := int(address/chrBankSize) & chrSelectMask
 
-	return readWrapped(m.patternMemory(m.chrRAM[slot]), int(m.chrBanks[slot])*chrBankSize+patternPageSize+int(address&chrOffsetMask), 0)
+	return readWrapped(m.graphicsMemory(m.chrRAM[slot]), int(m.chrBanks[slot])*chrBankSize+patternPageSize+int(address&chrOffsetMask), 0)
 }
 
 // readBackground gives metatiles priority over descriptors. A name read latches
@@ -188,7 +188,8 @@ func (m *Mapper) readDescriptor(address, mapped uint16, y byte, name bool) (byte
 	return m.fetchPattern(address), true
 }
 
-func (m *Mapper) patternMemory(ram bool) []byte {
+// graphicsMemory returns the source of pattern, descriptor, and nametable data.
+func (m *Mapper) graphicsMemory(ram bool) []byte {
 	if ram {
 		return m.ram
 	}
@@ -196,8 +197,16 @@ func (m *Mapper) patternMemory(ram bool) []byte {
 	return m.chrROM
 }
 
+func (m *Mapper) graphicsWindow(bank uint16, bankSize int, ram bool) window {
+	return window{
+		data:     m.graphicsMemory(ram),
+		offset:   int(bank) * bankSize,
+		writable: ram,
+	}
+}
+
 func (m *Mapper) descriptorByte(offset int) byte {
-	return readWrapped(m.patternMemory(m.descriptorRAM[m.fetch.tileTable]), offset, 0)
+	return readWrapped(m.graphicsMemory(m.descriptorRAM[m.fetch.tileTable]), offset, 0)
 }
 
 func (m *Mapper) fetchAttribute(y byte) byte {
@@ -267,7 +276,7 @@ func (m *Mapper) fetchPattern(address uint16) byte {
 		offset &= chrAddressMask801
 	}
 
-	return readWrapped(m.patternMemory(m.patternRAM[m.fetch.tileTable]), offset+int(address&patternPageMask), 0)
+	return readWrapped(m.graphicsMemory(m.patternRAM[m.fetch.tileTable]), offset+int(address&patternPageMask), 0)
 }
 
 func (m *Mapper) fetchMetatile(address uint16, fineY byte) {
@@ -364,6 +373,5 @@ func (m *Mapper) writeVRAM(address uint16, value byte) {
 
 	// Write the default four-screen and mirroring data directly. Do not use
 	// the nametable hook of this mapper.
-	slot := (address - nes.NameTableStart) / ntBankSize % ntWindowCount
-	m.NameTableMemory().Data()[slot][address&ntOffsetMask] = value
+	m.NameTableMemory().Data()[nametableSlot(address)][address&ntOffsetMask] = value
 }
