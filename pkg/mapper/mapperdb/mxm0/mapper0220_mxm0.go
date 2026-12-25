@@ -244,10 +244,19 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	if err := archive.Values(&m.dimMode, &m.blendPhase, &m.fetchCount, &m.fineY, &m.nameLatch, &m.patternBank); err != nil {
 		return fmt.Errorf("transferring mxm0: %w", err)
 	}
-	if m.blendPhase < 0 || m.blendPhase >= len(paletteTable) || m.patternBank > bankMask {
+	if archive.Reading() && !m.validState() {
 		return errors.New("invalid MXM-0 snapshot state")
 	}
+
 	return nil
+}
+
+// validState reports whether the registers and latches select bytes of the CHR
+// ROM and of the palette table.
+func (m *Mapper) validState() bool {
+	return m.blendPhase >= 0 && m.blendPhase < len(paletteTable) &&
+		m.fetchCount >= 0 && m.fetchCount < fetchesPerLine &&
+		m.fineY <= fineYMask && m.nameLatch <= nameLatchMask && m.patternBank <= bankMask
 }
 
 func (m *Mapper) readPattern(address uint16) byte {

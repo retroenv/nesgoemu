@@ -144,3 +144,42 @@ func TestFeatures(t *testing.T) {
 	_, _ = m.readNameTable(testAttributeBase)
 	assert.True(t, usedFeature(m, feature.RowAttributes))
 }
+
+// TestStateRejectsInvalidLatches covers values that select bytes outside the CHR
+// ROM or the palette table.
+func TestStateRejectsInvalidLatches(t *testing.T) {
+	tests := []struct {
+		name string
+
+		set func(*Mapper)
+	}{
+		{
+			name: "blend phase",
+			set:  func(m *Mapper) { m.blendPhase = len(paletteTable) },
+		},
+		{
+			name: "fetch count",
+			set:  func(m *Mapper) { m.fetchCount = fetchesPerLine },
+		},
+		{
+			name: "fine Y",
+			set:  func(m *Mapper) { m.fineY = fineYMask + 1 },
+		},
+		{
+			name: "name latch",
+			set:  func(m *Mapper) { m.nameLatch = nameLatchMask + 1 },
+		},
+		{
+			name: "pattern bank",
+			set:  func(m *Mapper) { m.patternBank = bankMask + 1 },
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			m := newMapper(t, syntheticCHR())
+			test.set(m)
+			mappertest.RejectsState(t, m)
+		})
+	}
+}

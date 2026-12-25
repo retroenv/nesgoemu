@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/retroenv/nesgoemu/internal/stateio"
+	"github.com/retroenv/nesgoemu/pkg/mapper/internal/mappertest"
+	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
+	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/assert"
 )
 
@@ -55,4 +58,112 @@ func TestStateKeepsEffectiveWindowsAndRegisterLatches(t *testing.T) {
 	var after bytes.Buffer
 	assert.NoError(t, next.TransferState(stateio.NewWriter(&after)))
 	assert.Equal(t, state.Bytes(), after.Bytes())
+}
+
+// TestState801KeepsWorkRAMWindow checks a CPU window that maps the PRG RAM of
+// mapper 801. The window excludes the nametable page at the end of the memory.
+func TestState801KeepsWorkRAMWindow(t *testing.T) {
+	const (
+		address    = 0x8000
+		savedValue = 0x5a
+		nextValue  = 0xa5
+		slot       = 1
+	)
+	m := newTestMapper801(t)
+	m.mapCPU(slot, 1, bankSourceRAM)
+	m.Write(address, savedValue)
+
+	var state bytes.Buffer
+	assert.NoError(t, m.TransferState(stateio.NewWriter(&state)))
+
+	next := newTestMapper801(t)
+	assert.NoError(t, next.TransferState(stateio.NewReader(bytes.NewReader(state.Bytes()))))
+	assert.Equal(t, byte(savedValue), next.Read(address))
+	assert.Len(t, next.cpuWindows[slot].data, len(next.ram)-ntBankSize)
+
+	next.Write(address, nextValue)
+	assert.Equal(t, byte(nextValue), next.ram[prgBankSize])
+}
+
+func newTestMapper801(t *testing.T) *Mapper {
+	t.Helper()
+
+	b := mappertest.NewBus(&cartridge.Cartridge{
+		Mapper: 801,
+		PRG:    make([]byte, prgWindowCount*prgBankSize),
+		CHR:    make([]byte, chrBankSize),
+		Mirror: cartridge.Mirror4,
+		NES2: &cartridge.NES2Metadata{RAMSizes: cartridge.RAMSizes{
+			PRGVolatile: 2 * prgBankSize,
+		}},
+	})
+	m, err := New801(mapperbase.New(b))
+	assert.NoError(t, err)
+
+	return m.(*Mapper)
+}
+
+// TestStateRejectsInvalidSelectors covers values that are indexes of fixed
+// tables.
+func TestStateRejectsInvalidSelectors(t *testing.T) {
+	tests := []struct {
+		name string
+
+		set func(*Mapper)
+	}{
+		{
+			name: "PRG select",
+			set:  func(m *Mapper) { m.prgSelect = prgSelectMask + 1 },
+		},
+		{
+			name: "CHR select",
+			set:  func(m *Mapper) { m.chrSelect = chrSelectMask + 1 },
+		},
+		{
+			name: "descriptor",
+			set:  func(m *Mapper) { m.descriptor.selected = ntSelectMask + 1 },
+		},
+		{
+			name: "nametable",
+			set:  func(m *Mapper) { m.nametable.selected = ntSelectMask + 1 },
+		},
+		{
+			name: "remap page",
+			set:  func(m *Mapper) { m.remapPage = remapPageMask + 1 },
+		},
+		{
+			name: "tile table",
+			set:  func(m *Mapper) { m.fetch.tileTable = ntSelectMask + 1 },
+		},
+		{
+			name: "metatile fetches",
+			set:  func(m *Mapper) { m.fetch.metatileFetchesLeft = postNameFetchCount + 1 },
+		},
+		{
+			name: "window offset",
+			set:  func(m *Mapper) { m.cpuWindows[1].offset = maxWindowOffset + 1 },
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			m, _ := newTestMapper(t)
+			test.set(m)
+			mappertest.RejectsState(t, m)
+		})
+	}
+}
+
+// TestState801SelectorLimits checks the registers with a different width on
+// mapper 801. It has more CHR selector values and fewer remap pages.
+func TestState801SelectorLimits(t *testing.T) {
+	m := newTestMapper801(t)
+	m.chrSelect = chrSelectMask801
+	m.remapPage = remapPageMask801
+	var state bytes.Buffer
+	assert.NoError(t, m.TransferState(stateio.NewWriter(&state)))
+	assert.NoError(t, m.TransferState(stateio.NewReader(&state)))
+
+	m.remapPage = remapPageMask801 + 1
+	mappertest.RejectsState(t, m)
 }

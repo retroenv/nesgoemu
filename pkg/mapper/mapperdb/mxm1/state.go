@@ -3,9 +3,14 @@ package mxm1
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/retroenv/nesgoemu/internal/stateio"
 )
+
+// maxWindowOffset is the offset of the last bank that a bank register can select
+// in the largest window.
+const maxWindowOffset = math.MaxUint16 * prgBankSize
 
 // SnapshotFormat identifies the direct mapper state format.
 func (*Mapper) SnapshotFormat() string { return "mxm1-v1" }
@@ -21,6 +26,9 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	if err := archive.Values(&m.fetch.dummyAttribute); err != nil {
 		return fmt.Errorf("transferring MXM-1 latch: %w", err)
 	}
+	if archive.Reading() && !m.validState() {
+		return errors.New("invalid MXM-1 snapshot registers")
+	}
 
 	for _, windows := range [][]window{m.cpuWindows[:], m.ppuWindows[:], m.ntWindows[:]} {
 		for i := range windows {
@@ -33,9 +41,26 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	return nil
 }
 
+// validState reports whether the restored selectors are in the range of their
+// registers. The selectors are indexes of fixed tables.
+func (m *Mapper) validState() bool {
+	chrSelectLimit := byte(chrSelectMask)
+	remapPageLimit := byte(remapPageMask)
+	if m.isMapper801 {
+		chrSelectLimit = chrSelectMask801
+		remapPageLimit = remapPageMask801
+	}
+
+	return m.prgSelect <= prgSelectMask && m.chrSelect <= chrSelectLimit && m.remapPage <= remapPageLimit &&
+		m.descriptor.selected <= ntSelectMask && m.nametable.selected <= ntSelectMask &&
+		m.fetch.tileTable <= ntSelectMask && m.fetch.metatileFetchesLeft <= postNameFetchCount
+}
+
 func (m *Mapper) transferWindow(archive *stateio.Archive, w *window) error {
 	source := 0
-	memories := [][]byte{nil, m.prgROM, m.chrROM, m.ram}
+	// The index is part of the snapshot format. The last entry is the RAM of a
+	// mapper 801 CPU window, which excludes the nametable page.
+	memories := [][]byte{nil, m.prgROM, m.chrROM, m.ram, m.ram[:len(m.ram)-ntBankSize]}
 
 	if !archive.Reading() && len(w.data) > 0 {
 		source = -1
@@ -54,12 +79,14 @@ func (m *Mapper) transferWindow(archive *stateio.Archive, w *window) error {
 	if err := archive.Values(&source, &w.offset, &w.writable, &w.prg); err != nil {
 		return fmt.Errorf("transferring MXM-1 window: %w", err)
 	}
-	if source < 0 || source >= len(memories) || w.offset < 0 {
+	if !archive.Reading() {
+		return nil
+	}
+
+	if source < 0 || source >= len(memories) || w.offset < 0 || w.offset > maxWindowOffset {
 		return errors.New("invalid MXM-1 snapshot window")
 	}
-	if archive.Reading() {
-		w.data = memories[source]
-	}
+	w.data = memories[source]
 
 	return nil
 }
