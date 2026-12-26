@@ -164,7 +164,7 @@ var names = [count]string{
 	PulseSweep:            "Pulse sweep",
 	RowAttributes:         "8x1 attributes",
 	ScanlineIRQ:           "Scanline IRQ",
-	ScanlineRemap:         "Scanline remap",
+	ScanlineRemap:         "Scanline swizzler",
 	ShiftRegister:         "Shift register",
 	SingleScreenMirroring: "Single-screen mirroring",
 	SpriteExtendedMode:    "Sprite extended mode",

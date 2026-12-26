@@ -19,10 +19,10 @@ const (
 
 	reg801ZeroStatusEnd = 0x5013
 
-	reg801RemapOffset        = 0x50e3
-	reg801RemapPosition      = 0x50e4
-	reg801RemapNTFlip        = 0x50e5
-	reg801RemapPositionAlias = 0x50e6
+	reg801SwizzleOffset        = 0x50e3
+	reg801SwizzlePosition      = 0x50e4
+	reg801SwizzleNTFlip        = 0x50e5
+	reg801SwizzlePositionAlias = 0x50e6
 )
 
 const (
@@ -34,8 +34,8 @@ const (
 )
 
 const (
-	remapPageMask801        = 0x01
-	remapStart801           = 80
+	swizzlePageMask801      = 0x01
+	swizzleStart801         = 80
 	nameTableHeight801      = 240
 	verticalNameTableBit801 = 0x0800
 
@@ -96,20 +96,20 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 	return true
 }
 
-func (m *Mapper) writeRemap801(address uint16, value byte) bool {
+func (m *Mapper) writeSwizzle801(address uint16, value byte) bool {
 	switch address {
-	case regRemapPage:
-		m.remapPage = value & remapPageMask801
+	case regSwizzlePage:
+		m.swizzlePage = value & swizzlePageMask801
 
-	case reg801RemapOffset:
-		m.remapOffset801 = value
+	case reg801SwizzleOffset:
+		m.swizzleOffset801 = value
 
-	case reg801RemapNTFlip:
-		m.remapNTFlip801 = value&controlEnable != 0
+	case reg801SwizzleNTFlip:
+		m.swizzleNTFlip801 = value&controlEnable != 0
 
-	case reg801RemapPosition, reg801RemapPositionAlias:
+	case reg801SwizzlePosition, reg801SwizzlePositionAlias:
 		// These ports set the table index. PPUSCROLL sets the ordinary row.
-		m.remapPosition801 = value
+		m.swizzlePosition801 = value
 
 	default:
 		return false
@@ -143,19 +143,19 @@ func (m *Mapper) readBankStatus801(address uint16) (byte, bool) {
 	}
 }
 
-// remapAddress801 uses pairs of bytes from the table. The second byte and the
+// swizzleAddress801 uses pairs of bytes from the table. The second byte and the
 // offset select a row. Bit 0 of the first byte can change the nametable.
-func (m *Mapper) remapAddress801(address uint16, position byte) (byte, uint16) {
-	index := 2 * (int(m.remapPage)*remapPageSize + int(position))
-	row := int(m.remapTable[index+1]) + int(m.remapOffset801)
+func (m *Mapper) swizzleAddress801(address uint16, position byte) (byte, uint16) {
+	index := 2 * (int(m.swizzlePage)*swizzlePageSize + int(position))
+	row := int(m.swizzleTable[index+1]) + int(m.swizzleOffset801)
 	table := row/nameTableHeight801&1 != 0
-	table = table != (m.remapTable[index]&controlEnable != 0)
-	table = table != m.remapNTFlip801
-	if position < remapStart801 {
+	table = table != (m.swizzleTable[index]&controlEnable != 0)
+	table = table != m.swizzleNTFlip801
+	if position < swizzleStart801 {
 		row = int(position)
 	}
 
-	mapped := address & (verticalRemapKeepMask &^ verticalNameTableBit801)
+	mapped := address & (scanlineSwizzleKeepMask &^ verticalNameTableBit801)
 	if table {
 		mapped |= verticalNameTableBit801
 	}

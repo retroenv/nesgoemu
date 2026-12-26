@@ -76,7 +76,7 @@ func New128(base *mapperbase.Base) (bus.Mapper, error) {
 		openMedia: openMedia,
 	}
 
-	m.SetName(name)
+	m.SetName(name128)
 	m.SetPrgRAM(nil)
 	m.SetChrRAM(nil)
 	m.SetPrgWindowSize(prgBankSize)

@@ -44,7 +44,7 @@ func (m *Mapper) observeFetch(address uint16) bool {
 		// does not change.
 		m.verticalPosition++
 		if m.isMapper801 {
-			m.remapPosition801++
+			m.swizzlePosition801++
 			if m.verticalPosition == nameTableHeight801 {
 				m.verticalPosition = 0
 			}
@@ -103,14 +103,14 @@ func (m *Mapper) readVRAM(address uint16) byte {
 
 	y := m.verticalPosition
 	mapped := address
-	if m.remapEnabled && m.isMapper801 {
-		y, mapped = m.remapAddress801(address, m.remapPosition801)
-	} else if m.remapEnabled {
-		// Remap coarse Y in the bus address. Keep fine Y separate for
+	if m.swizzleEnabled && m.isMapper801 {
+		y, mapped = m.swizzleAddress801(address, m.swizzlePosition801)
+	} else if m.swizzleEnabled {
+		// Swizzle coarse Y in the bus address. Keep fine Y separate for
 		// descriptors and metatiles. Sprite-mode fallback can keep the
 		// original address, so the code keeps both address and mapped.
-		y = m.remapTable[int(m.remapPage)*remapPageSize+int(y)]
-		mapped = address&verticalRemapKeepMask | uint16(y>>3)<<tileRowShift
+		y = m.swizzleTable[int(m.swizzlePage)*swizzlePageSize+int(y)]
+		mapped = address&scanlineSwizzleKeepMask | uint16(y>>3)<<tileRowShift
 	}
 
 	if m.readInhibit != 0 {
@@ -252,7 +252,7 @@ func (m *Mapper) fetchPattern(address uint16) byte {
 
 	descriptor := uint16(m.descriptorByte(base))<<8 | uint16(m.descriptorByte(base+1))
 
-	if m.remapEnabled {
+	if m.swizzleEnabled {
 		address = address&patternFineYKeepMask | uint16(m.fetch.tileFineY)
 	}
 

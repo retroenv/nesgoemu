@@ -12,9 +12,9 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/cnrom"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/gtrom"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/gxrom"
+	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/minimapper"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/mmc1"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/mmc3"
-	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/mxm0"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/mxm1"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/nina003"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperdb/nrom"
@@ -61,7 +61,7 @@ var constructors = map[uint16]constructor{
 	111: gtrom.New,
 	128: mxm1.New128,
 	180: uxrom.NewAND,
-	220: mxm0.New,
+	220: minimapper.New,
 	232: camerica.NewQuattro,
 	682: rainbow.New,
 	800: mxm1.New800,

@@ -1,4 +1,4 @@
-package mxm0
+package minimapper
 
 import (
 	"testing"

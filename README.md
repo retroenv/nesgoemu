@@ -59,8 +59,8 @@ documentation where available.
 <table>
   <tbody>
     <tr>
-      <td>128 MXM-1 (Bad Apple Ultimate NES Demake, N8 Pro)</td>
-      <td>220 MXM-0 (House of Truth, N8 PRO)</td>
+      <td>128 MXM-0 (Bad Apple Ultimate NES Demake)</td>
+      <td>220 Mini Mapper (House of Truth 8x1 demo)</td>
       <td><a href="https://www.nesdev.org/wiki/NES_2.0_Mapper_682">682 Rainbow</a></td>
     </tr>
     <tr>

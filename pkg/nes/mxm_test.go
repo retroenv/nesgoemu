@@ -21,7 +21,7 @@ func TestMXMRegisterTapThroughPPU(t *testing.T) {
 	sys, err := NewSystem(NewOptions(WithCartridge(cart)))
 	assert.NoError(t, err)
 
-	// The register tap feeds the mapper's vertical-remap index, independently
+	// The register tap feeds the mapper's scanline-swizzle index, independently
 	// of debugger write observers. A mirrored $200D write must not hit the tap.
 	sys.Bus.NameTable.Write(0x2100, 0x42)
 

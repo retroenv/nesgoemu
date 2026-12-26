@@ -20,9 +20,9 @@ func TestStateKeepsEffectiveWindowsAndRegisterLatches(t *testing.T) {
 	m.prgSelect = 2
 	m.prgBanks[2] = 7
 	m.readLatch = readLatchValue
-	m.remapNTFlip801 = true
-	m.remapOffset801 = 7
-	m.remapPosition801 = 9
+	m.swizzleNTFlip801 = true
+	m.swizzleOffset801 = 7
+	m.swizzlePosition801 = 9
 	m.fetch.metatileFetchesLeft = 2
 	m.fetch.metatileLow = 3
 	m.ram[0] = ramValue
@@ -47,9 +47,9 @@ func TestStateKeepsEffectiveWindowsAndRegisterLatches(t *testing.T) {
 	assert.Equal(t, byte(2), next.prgSelect)
 	assert.Equal(t, uint16(7), next.prgBanks[2])
 	assert.Equal(t, byte(readLatchValue), next.readLatch)
-	assert.True(t, next.remapNTFlip801)
-	assert.Equal(t, byte(7), next.remapOffset801)
-	assert.Equal(t, byte(9), next.remapPosition801)
+	assert.True(t, next.swizzleNTFlip801)
+	assert.Equal(t, byte(7), next.swizzleOffset801)
+	assert.Equal(t, byte(9), next.swizzlePosition801)
 	assert.Equal(t, byte(2), next.fetch.metatileFetchesLeft)
 	assert.Equal(t, byte(3), next.fetch.metatileLow)
 	assert.True(t, &next.cpuWindows[2].data[0] == &next.ram[0])
@@ -128,8 +128,8 @@ func TestStateRejectsInvalidSelectors(t *testing.T) {
 			set:  func(m *Mapper) { m.nametable.selected = ntSelectMask + 1 },
 		},
 		{
-			name: "remap page",
-			set:  func(m *Mapper) { m.remapPage = remapPageMask + 1 },
+			name: "swizzle page",
+			set:  func(m *Mapper) { m.swizzlePage = swizzlePageMask + 1 },
 		},
 		{
 			name: "tile table",
@@ -155,15 +155,15 @@ func TestStateRejectsInvalidSelectors(t *testing.T) {
 }
 
 // TestState801SelectorLimits checks the registers with a different width on
-// mapper 801. It has more CHR selector values and fewer remap pages.
+// mapper 801. It has more CHR selector values and fewer swizzle pages.
 func TestState801SelectorLimits(t *testing.T) {
 	m := newTestMapper801(t)
 	m.chrSelect = chrSelectMask801
-	m.remapPage = remapPageMask801
+	m.swizzlePage = swizzlePageMask801
 	var state bytes.Buffer
 	assert.NoError(t, m.TransferState(stateio.NewWriter(&state)))
 	assert.NoError(t, m.TransferState(stateio.NewReader(&state)))
 
-	m.remapPage = remapPageMask801 + 1
+	m.swizzlePage = swizzlePageMask801 + 1
 	mappertest.RejectsState(t, m)
 }

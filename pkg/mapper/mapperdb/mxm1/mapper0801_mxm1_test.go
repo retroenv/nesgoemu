@@ -56,10 +56,10 @@ const (
 	reg801NametableSelect  = 0x5051
 	reg801NametableBankLow = 0x5053
 
-	reg801RemapMode          = 0x50e0
-	reg801RemapData          = 0x50e1
-	reg801RemapOffset        = 0x50e3
-	reg801RemapPositionAlias = 0x50e6
+	reg801SwizzleMode          = 0x50e0
+	reg801SwizzleData          = 0x50e1
+	reg801SwizzleOffset        = 0x50e3
+	reg801SwizzlePositionAlias = 0x50e6
 )
 
 func TestMapper801PRGBanks(t *testing.T) {
@@ -136,10 +136,10 @@ func TestMapper801CHRBanks(t *testing.T) {
 	assert.Equal(t, byte(0x41), m.Read((patternSlot+1)*chrBankSize+windowOffset))
 }
 
-func TestMapper801RemapFetch(t *testing.T) {
+func TestMapper801SwizzleFetch(t *testing.T) {
 	const (
 		sourceRow              = 80
-		remapTableRow          = 240
+		swizzleTableRow        = 240
 		rowOffset              = 6
 		wrappedFineY           = 6
 		lowerNametable         = 2
@@ -175,10 +175,10 @@ func TestMapper801RemapFetch(t *testing.T) {
 	cart.CHR[lowBytePatternBank*patternPageSize+patternOffset] = 0x33
 	cart.CHR[lowBytePatternBank*patternPageSize+patternOffset+tileHeight] = 0x34
 
-	m.Write(reg801RemapMode, 1)
-	m.Write(reg801RemapPositionAlias, sourceRow)
-	m.Write(reg801RemapOffset, rowOffset)
-	uploadRemapRow(m, sourceRow, remapTableRow)
+	m.Write(reg801SwizzleMode, 1)
+	m.Write(reg801SwizzlePositionAlias, sourceRow)
+	m.Write(reg801SwizzleOffset, rowOffset)
+	uploadSwizzleRow(m, sourceRow, swizzleTableRow)
 
 	const (
 		nameAddress      = nameTableBase + 2*tilesPerRow + tileColumn
@@ -215,14 +215,14 @@ func TestMapper801RejectsUnsupportedLayout(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func uploadRemapRow(m bus.Mapper, sourceRow, remappedRow byte) {
+func uploadSwizzleRow(m bus.Mapper, sourceRow, swizzledRow byte) {
 	const bytesPerRow = 2
-	_ = m.Read(reg801RemapMode)
+	_ = m.Read(reg801SwizzleMode)
 	for range bytesPerRow * int(sourceRow) {
-		m.Write(reg801RemapData, 0)
+		m.Write(reg801SwizzleData, 0)
 	}
-	m.Write(reg801RemapData, 0) // Keep the nametable selected by the row.
-	m.Write(reg801RemapData, remappedRow)
+	m.Write(reg801SwizzleData, 0) // Keep the nametable selected by the row.
+	m.Write(reg801SwizzleData, swizzledRow)
 }
 
 func newMapper801Bus(t *testing.T) (*bus.Bus, *cartridge.Cartridge) {

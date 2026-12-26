@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	snapshotCamericaPRGSize  = 0x20000
-	snapshotMXM0CHRSize      = 0x6000
-	snapshotNametableAddress = 0x2000
+	snapshotCamericaPRGSize   = 0x20000
+	snapshotMiniMapperCHRSize = 0x6000
+	snapshotNametableAddress  = 0x2000
 )
 
 func TestSystemStateRoundTrip(t *testing.T) {
@@ -84,7 +84,7 @@ func newSnapshotTestSystem(t *testing.T, mapper uint16) *System {
 	case 7, 30, 71, 111, 232:
 		cart.CHR = nil
 	case 220:
-		cart.CHR = make([]byte, snapshotMXM0CHRSize)
+		cart.CHR = make([]byte, snapshotMiniMapperCHRSize)
 	}
 
 	if mapper == 71 || mapper == 232 {

@@ -45,13 +45,13 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 // registers. The selectors are indexes of fixed tables.
 func (m *Mapper) validState() bool {
 	chrSelectLimit := byte(chrSelectMask)
-	remapPageLimit := byte(remapPageMask)
+	swizzlePageLimit := byte(swizzlePageMask)
 	if m.isMapper801 {
 		chrSelectLimit = chrSelectMask801
-		remapPageLimit = remapPageMask801
+		swizzlePageLimit = swizzlePageMask801
 	}
 
-	return m.prgSelect <= prgSelectMask && m.chrSelect <= chrSelectLimit && m.remapPage <= remapPageLimit &&
+	return m.prgSelect <= prgSelectMask && m.chrSelect <= chrSelectLimit && m.swizzlePage <= swizzlePageLimit &&
 		m.descriptor.selected <= ntSelectMask && m.nametable.selected <= ntSelectMask &&
 		m.fetch.tileTable <= ntSelectMask && m.fetch.metatileFetchesLeft <= postNameFetchCount
 }
@@ -96,14 +96,14 @@ func (m *Mapper) transferRegisters(archive *stateio.Archive) error {
 	if err := archive.Values(
 		&m.prgMode, &m.prgSelect, &m.prgFlags, &m.prgBanks, &m.readLatch, &m.altEnabled,
 		&m.altRAM, &m.altBank, &m.chrMode, &m.chrSelect, &m.chrRAM, &m.chrBanks,
-		&m.irqEnabled, &m.irqTarget, &m.irqOffset, &m.scanline, &m.irqPending, &m.previousPending,
+		&m.irqEnabled, &m.irqTarget, &m.irqData, &m.scanline, &m.irqPending, &m.previousPending,
 		&m.irqPhase, &m.readInhibit, &m.descriptor.enabled, &m.attributeMode, &m.descriptor.selected, &m.descriptorRAM,
 		&m.patternRAM, &m.descriptor.banks, &m.manualScroll, &m.verticalPosition, &m.nametable.enabled, &m.ntMode,
 		&m.nametable.selected, &m.ntRAM, &m.nametable.banks,
 		&m.wideBanks, &m.spriteMode, &m.secondPlane, &m.spriteSecondPlane, &m.writeBank, &m.copySource,
 		&m.copyDestination, &m.copyFrom, &m.copyTo, &m.metatileEnabled, &m.metatileTables, &m.metatileStride,
-		&m.metatileFrame, &m.remapEnabled, &m.remapTable, &m.remapCursor, &m.remapPage, &m.streamCursor,
-		&m.remapNTFlip801, &m.remapOffset801, &m.remapPosition801,
+		&m.metatileFrame, &m.swizzleEnabled, &m.swizzleTable, &m.swizzleCursor, &m.swizzlePage, &m.streamCursor,
+		&m.swizzleNTFlip801, &m.swizzleOffset801, &m.swizzlePosition801,
 		&m.ppuRegisters, &m.scrollDirty, &m.fetch.lastAddress, &m.fetch.repeatCount, &m.fetch.frameStart, &m.fetch.inFrame,
 		&m.fetch.nameReads, &m.fetch.previousNameReads, &m.fetch.metatileFetchesLeft, &m.fetch.metatileLow, &m.fetch.metatileHigh, &m.fetch.metatilePalette,
 		&m.fetch.descriptorFetchesLeft, &m.fetch.tileOffset, &m.fetch.tileTable, &m.fetch.tileFineY,

@@ -49,7 +49,7 @@ func TestMapper128RequiresMediaOpener(t *testing.T) {
 	assert.ErrorContains(t, err, "requires a cartridge media opener")
 }
 
-func TestMXM1Readback5000(t *testing.T) {
+func TestMXM0Readback5000(t *testing.T) {
 	const (
 		beforeReadback = 0x4fff
 		readbackStart  = 0x5000

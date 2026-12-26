@@ -77,8 +77,8 @@ var graphicsModeTests = []graphicsModeTest{
 		want:   []feature.ID{feature.SpriteExtendedMode},
 	},
 	{
-		name:   "scanline remap",
-		writes: []registerWrite{{regRemapMode, controlEnable}},
+		name:   "scanline swizzle",
+		writes: []registerWrite{{regSwizzleMode, controlEnable}},
 		want:   []feature.ID{feature.ScanlineRemap},
 	},
 	{
@@ -86,7 +86,7 @@ var graphicsModeTests = []graphicsModeTest{
 		writes: []registerWrite{
 			{regDescriptorMode, attributeModeFineY},
 			{regMetatileMode, 0},
-			{regRemapMode, 0},
+			{regSwizzleMode, 0},
 		},
 	},
 }
@@ -415,33 +415,33 @@ func TestGraphicsModeFeatures(t *testing.T) {
 	}
 }
 
-func TestVerticalRemapAndReadInhibit(t *testing.T) {
+func TestScanlineSwizzleAndReadInhibit(t *testing.T) {
 	const (
 		sourceRow           = 13
-		remapPages          = 4
+		swizzlePages        = 4
 		rowsPerPage         = 256
-		remappedRow         = 57
+		swizzledRow         = 57
 		tileColumn          = 5
 		nameAddress         = nes.NameTableStart + tileColumn
-		remappedNameAddress = nameAddress + (remappedRow/tileHeight)*tilesPerRow
+		swizzledNameAddress = nameAddress + (swizzledRow/tileHeight)*tilesPerRow
 	)
 	m, b := newTestMapper(t)
 
-	m.Write(regRemapMode, controlEnable)
-	_ = m.Read(regRemapMode)
+	m.Write(regSwizzleMode, controlEnable)
+	_ = m.Read(regSwizzleMode)
 
-	for i := range remapPages * rowsPerPage {
-		m.Write(regRemapData, byte(i))
+	for i := range swizzlePages * rowsPerPage {
+		m.Write(regSwizzleData, byte(i))
 	}
 
-	assert.Equal(t, uint16(1024), m.remapCursor)
+	assert.Equal(t, uint16(1024), m.swizzleCursor)
 
-	for page := range byte(remapPages) {
-		m.Write(regRemapPage, page)
+	for page := range byte(swizzlePages) {
+		m.Write(regSwizzlePage, page)
 		m.Write(regManualScroll, controlEnable)
 		m.Write(regVerticalPosition, sourceRow)
-		m.remapTable[int(page)*rowsPerPage+sourceRow] = remappedRow
-		b.NameTable.Write(remappedNameAddress, 0x72)
+		m.swizzleTable[int(page)*rowsPerPage+sourceRow] = swizzledRow
+		b.NameTable.Write(swizzledNameAddress, 0x72)
 
 		assert.Equal(t, byte(0x72), b.NameTable.Read(nameAddress))
 		_ = m.Read(0x420)

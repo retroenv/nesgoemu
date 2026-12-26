@@ -4,7 +4,7 @@
 // from a file that the ROM selects.
 // The package does not implement expansion audio or CRT display effects.
 //
-// The older MXM-0 board (220, submapper 1, the House of Truth minimapper) uses
+// The Mini Mapper board (220, submapper 1, the House of Truth demo) uses
 // a different register protocol and graphics packing. Its flashcart FPGA
 // configurations are evidence for that board. They are not a specification for
 // this mapper.
@@ -84,7 +84,7 @@ type registers struct {
 	chrSelect byte
 
 	irqEnabled      bool
-	irqOffset       byte
+	irqData         byte
 	irqPending      bool
 	irqPhase        byte
 	irqTarget       byte
@@ -118,14 +118,14 @@ type registers struct {
 	metatileStride  byte
 	metatileTables  [ntWindowCount]byte
 
-	remapCursor  uint16
-	remapEnabled bool
-	remapPage    byte
-	remapTable   [remapTableSize]byte
+	swizzleCursor  uint16
+	swizzleEnabled bool
+	swizzlePage    byte
+	swizzleTable   [swizzleTableSize]byte
 
-	remapNTFlip801   bool
-	remapOffset801   byte
-	remapPosition801 byte
+	swizzleNTFlip801   bool
+	swizzleOffset801   byte
+	swizzlePosition801 byte
 
 	streamCursor byte
 

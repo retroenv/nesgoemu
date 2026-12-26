@@ -3,6 +3,7 @@ package mxm1
 import "github.com/retroenv/retrogolib/arch/system/nes"
 
 const name = "MXM-1"
+const name128 = "MXM-0"
 
 // Register names describe mapper 800 in the demo package. The readback and
 // write layouts overlap but are not symmetric, so their ranges have separate
@@ -57,7 +58,7 @@ const (
 	// the CPU interrupt-entry timing.
 	regIRQEnable      = 0x5030
 	regIRQTarget      = 0x5031
-	regIRQOffset      = 0x5032 // Stored, but unused by the demo's comparator.
+	regIRQData        = 0x5032 // Stored, but unused by the demo's comparator.
 	regIRQAcknowledge = 0x5033
 
 	// Extended backgrounds use a per-tile descriptor table for each nametable.
@@ -117,10 +118,10 @@ const (
 	// A read of Mode resets the upload cursor. A write to Data uploads
 	// successive entries across the whole table. Page selects the 256-byte
 	// lookup page for rendering. It does not select the upload destination.
-	regRemapMode = 0x50e0
-	regRemapData = 0x50e1
-	regRemapPage = 0x50e2
-	regScanline  = 0x5116
+	regSwizzleMode = 0x50e0
+	regSwizzleData = 0x50e1
+	regSwizzlePage = 0x50e2
+	regScanline    = 0x5116
 )
 
 const (
@@ -136,7 +137,7 @@ const (
 	descriptorPatternRAM = 0x40 // Pattern source. It is independent of the descriptor source.
 	planeBackgroundBit   = 0x01
 	planeSpriteBit       = 0x02
-	remapPageMask        = 0x03
+	swizzlePageMask      = 0x03
 
 	copySourcePRG      = 0
 	copySourceRAM      = 1
@@ -203,20 +204,20 @@ const (
 	// PPU $2000-$2FFF contains the four nametables. The last 64 bytes of each
 	// 1 KiB page are attributes. $3000-$3EFF mirrors the nametable storage, but
 	// it is outside the name-fetch range of the IRQ and phase detector.
-	nameTableFetchEnd     = 0x3000
-	attributeTableOffset  = 0x03c0
-	attributeTableBase    = nes.NameTableStart | attributeTableOffset
-	nameTableSelectMask   = 0x0c00
-	attributeRowMask      = 0x38
-	verticalRemapKeepMask = 0xfc1f // Replace coarse Y (bits 9:5). Keep the other bits.
-	patternFineYKeepMask  = 0xfff8 // Replace pattern-row fine Y (bits 2:0).
-	tileHeight            = 8
-	tilesPerRow           = 32
-	tileRowShift          = 5
-	fineYMask             = tileHeight - 1
-	tileColumnMask        = tilesPerRow - 1
-	paletteNumberMask     = 0x03
-	packedRowMask         = 0x03 // Row in a packed attribute byte. Each byte holds four rows.
+	nameTableFetchEnd       = 0x3000
+	attributeTableOffset    = 0x03c0
+	attributeTableBase      = nes.NameTableStart | attributeTableOffset
+	nameTableSelectMask     = 0x0c00
+	attributeRowMask        = 0x38
+	scanlineSwizzleKeepMask = 0xfc1f // Replace coarse Y (bits 9:5). Keep the other bits.
+	patternFineYKeepMask    = 0xfff8 // Replace pattern-row fine Y (bits 2:0).
+	tileHeight              = 8
+	tilesPerRow             = 32
+	tileRowShift            = 5
+	fineYMask               = tileHeight - 1
+	tileColumnMask          = tilesPerRow - 1
+	paletteNumberMask       = 0x03
+	packedRowMask           = 0x03 // Row in a packed attribute byte. Each byte holds four rows.
 
 	descriptorSize     = 2 // Big-endian word: high-byte palette bits and low 12-bit bank.
 	descriptorBankSize = 0x0800
@@ -232,9 +233,9 @@ const (
 	backgroundFetchCount = 33 // Also advances the mapper's vertical position.
 	postNameFetchCount   = 3  // Attribute, pattern low, pattern high.
 
-	remapPageSize  = 256
-	remapPageCount = 4
-	remapTableSize = remapPageSize * remapPageCount
+	swizzlePageSize  = 256
+	swizzlePageCount = 4
+	swizzleTableSize = swizzlePageSize * swizzlePageCount
 
 	writeBankShift = 16
 

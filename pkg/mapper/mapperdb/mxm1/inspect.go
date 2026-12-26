@@ -69,7 +69,7 @@ func (m *Mapper) InspectMemory(address uint16) (byte, bool) {
 // GraphicsMemory source kind. In these cases the function reports false.
 func (m *Mapper) PPUReadMapping(address uint16) (bus.GraphicsMapping, bool) {
 	if address >= nes.NameTableStart || m.readInhibit != 0 || m.descriptor.enabled ||
-		m.metatileEnabled || m.remapEnabled || (m.spriteMode && m.spriteSecondPlane) {
+		m.metatileEnabled || m.swizzleEnabled || (m.spriteMode && m.spriteSecondPlane) {
 
 		return bus.GraphicsMapping{}, false
 	}

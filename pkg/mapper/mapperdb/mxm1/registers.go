@@ -3,7 +3,7 @@ package mxm1
 import "github.com/retroenv/nesgoemu/pkg/feature"
 
 func (m *Mapper) writeRegister(address uint16, value byte) {
-	if m.isMapper801 && (m.writeBank801(address, value) || m.writeRemap801(address, value)) {
+	if m.isMapper801 && (m.writeBank801(address, value) || m.writeSwizzle801(address, value)) {
 		return
 	}
 
@@ -37,8 +37,8 @@ func (m *Mapper) writeRegister(address uint16, value byte) {
 	case regMetatileMode:
 		m.writeMetatileRegisters(address, value)
 
-	case regRemapMode:
-		m.writeRemapRegisters(address, value)
+	case regSwizzleMode:
+		m.writeSwizzleRegisters(address, value)
 	}
 }
 
@@ -117,8 +117,8 @@ func (m *Mapper) writeIRQRegisters(address uint16, value byte) {
 	case regIRQTarget:
 		m.irqTarget = value
 
-	case regIRQOffset:
-		m.irqOffset = value // Stored only. The IRQ comparator does not use it.
+	case regIRQData:
+		m.irqData = value // Stored only. The IRQ comparator does not use it.
 	}
 }
 
@@ -225,26 +225,26 @@ func (m *Mapper) writeMetatileRegisters(address uint16, value byte) {
 	}
 }
 
-func (m *Mapper) writeRemapRegisters(address uint16, value byte) {
+func (m *Mapper) writeSwizzleRegisters(address uint16, value byte) {
 	switch address {
-	case regRemapMode:
+	case regSwizzleMode:
 		// Enable and disable do not reset the upload cursor. Only a read of
 		// this address resets it (see readRegister).
-		m.remapEnabled = value&controlEnable != 0
+		m.swizzleEnabled = value&controlEnable != 0
 		m.markGraphicsModes()
 
-	case regRemapData:
+	case regSwizzleData:
 		// Ignore writes after the end of the table. The demo uploads the
 		// table in order from the start. The cursor does not wrap at page
 		// ends.
-		if int(m.remapCursor) < len(m.remapTable) {
-			m.remapTable[m.remapCursor] = value
+		if int(m.swizzleCursor) < len(m.swizzleTable) {
+			m.swizzleTable[m.swizzleCursor] = value
 		}
 
-		m.remapCursor++
+		m.swizzleCursor++
 
-	case regRemapPage:
-		m.remapPage = value & remapPageMask
+	case regSwizzlePage:
+		m.swizzlePage = value & swizzlePageMask
 	}
 }
 
@@ -280,7 +280,7 @@ func (m *Mapper) markGraphicsModes() {
 		m.MarkFeature(feature.SpriteExtendedMode)
 	}
 
-	if m.remapEnabled {
+	if m.swizzleEnabled {
 		m.MarkFeature(feature.ScanlineRemap)
 	}
 }
@@ -321,9 +321,9 @@ func (m *Mapper) readRegister(address uint16) byte {
 	case regGraphicsLatch:
 		return m.readLatch
 
-	case regRemapMode:
-		m.remapCursor = 0
-		return boolByte(m.remapEnabled)
+	case regSwizzleMode:
+		m.swizzleCursor = 0
+		return boolByte(m.swizzleEnabled)
 
 	case regScanline:
 		return m.scanline

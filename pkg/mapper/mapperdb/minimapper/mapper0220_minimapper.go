@@ -1,4 +1,4 @@
-// Package mxm0 implements mapper 220, submapper 1, for the N8 PRO release of
+// Package minimapper implements mapper 220, submapper 1, for the N8 PRO release of
 // House of Truth (2022). It supports the layout of that release: 32 KiB PRG ROM
 // and 24 KiB CHR ROM.
 //
@@ -29,7 +29,7 @@
 //	$6001  W  1: start the ROM check
 //	$6002  W  1: dim mode, entry 1 of phase 0 is $1C. 0: entry 1 is $11
 //	$6010-$601F  R  palette bytes
-package mxm0
+package minimapper
 
 import (
 	"errors"
@@ -45,7 +45,7 @@ import (
 )
 
 const (
-	name = "MXM-0"
+	name = "Mini Mapper"
 
 	prgSize = 0x8000
 	chrSize = 0x6000
@@ -122,11 +122,11 @@ func New(base *mapperbase.Base) (bus.Mapper, error) {
 	if cart.NES2 != nil && cart.NES2.Submapper != 1 {
 		return nil, fmt.Errorf("mapper 220 submapper %d is not supported", cart.NES2.Submapper)
 	}
-	if err := mapperbase.ValidateSize("MXM-0 PRG ROM", len(cart.PRG), prgSize, prgSize, prgSize); err != nil {
+	if err := mapperbase.ValidateSize("Mini Mapper PRG ROM", len(cart.PRG), prgSize, prgSize, prgSize); err != nil {
 		return nil, fmt.Errorf("checking memory size: %w", err)
 	}
 	if len(cart.CHR) < chrSize {
-		return nil, fmt.Errorf("checking memory size: unsupported MXM-0 CHR ROM size %d", len(cart.CHR))
+		return nil, fmt.Errorf("checking memory size: unsupported Mini Mapper CHR ROM size %d", len(cart.CHR))
 	}
 
 	m := &Mapper{
@@ -238,14 +238,14 @@ func (*Mapper) SnapshotFormat() string { return "mxm0-Mapper-v1" }
 // TransferState transfers registers and mutable cartridge memory.
 func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	if err := m.Base.TransferState(archive); err != nil {
-		return fmt.Errorf("transferring mxm0: %w", err)
+		return fmt.Errorf("transferring minimapper: %w", err)
 	}
 
 	if err := archive.Values(&m.dimMode, &m.blendPhase, &m.fetchCount, &m.fineY, &m.nameLatch, &m.patternBank); err != nil {
-		return fmt.Errorf("transferring mxm0: %w", err)
+		return fmt.Errorf("transferring minimapper: %w", err)
 	}
 	if archive.Reading() && !m.validState() {
-		return errors.New("invalid MXM-0 snapshot state")
+		return errors.New("invalid Mini Mapper snapshot state")
 	}
 
 	return nil
