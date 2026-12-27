@@ -234,22 +234,3 @@ const (
 	lastDummyAttribute  = 315
 	spriteFetchSlotDots = 8
 )
-
-// These are fixed WorkRam layouts of the metatile fetch engine of the demo.
-// They are not CPU or PPU bus addresses. Each nametable cell has eight fine-Y
-// entries. Each entry is a big-endian ID that selects predecoded plane and
-// palette data.
-const (
-	metatilePlaneTable     = 0x80000 // Four bytes for each ID: low and high planes for two sets.
-	metatilePaletteTable   = 0xb0000 // Two IDs for each byte. Each ID owns two two-bit palettes.
-	metatileTable0         = 0xb8000
-	metatileTable1         = 0xbc000
-	metatileExtraTables    = 0xe4000
-	metatileTableSize      = 0x4000
-	metatileFallbackTable  = 0xba800 // Used when a table selector is outside the nine entries.
-	metatileAnimationTable = 0xc0000 // Replacement IDs, indexed by frame. One lookup only.
-	metatileAnimationMask  = 0xc000  // Both high ID bits set means animation indirection.
-	metatileIndexMask      = 0x3fff
-	metatileRecordSize     = 4
-	metatileDefaultStride  = 8
-)

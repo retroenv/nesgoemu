@@ -8,20 +8,6 @@ import (
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 )
 
-// metatileTableBases are the WorkRam offsets of the nine metatile tables. A
-// table selector selects one of them.
-var metatileTableBases = [...]int{
-	metatileTable0,
-	metatileTable1,
-	metatileExtraTables,
-	metatileExtraTables + metatileTableSize,
-	metatileExtraTables + 2*metatileTableSize,
-	metatileExtraTables + 3*metatileTableSize,
-	metatileExtraTables + 4*metatileTableSize,
-	metatileExtraTables + 5*metatileTableSize,
-	metatileExtraTables + 6*metatileTableSize,
-}
-
 // observeFetch runs before data substitution, also when reads are inhibited.
 // Only tile-name reads increment nameReads. Attribute and pattern reads update
 // the repeated-address detector.
@@ -277,48 +263,6 @@ func (m *Mapper) fetchPattern(address uint16) byte {
 	}
 
 	return readWrapped(m.graphicsMemory(m.patternRAM[m.fetch.tileTable]), offset+int(address&patternPageMask), 0)
-}
-
-func (m *Mapper) fetchMetatile(address uint16, fineY byte) {
-	selector := m.metatileTables[nametableSlot(address)]
-	base := metatileFallbackTable
-	if int(selector) < len(metatileTableBases) {
-		base = metatileTableBases[selector]
-	}
-
-	// Each 32-column tile row contains eight fine-Y rows of big-endian IDs.
-	// A table selector after the nine known tables selects a fixed fallback
-	// table. The selector does not wrap.
-	cell := descriptorSize * ((int(address&ntOffsetMask)>>tileRowShift)*tileHeight*tilesPerRow + int(fineY)*tilesPerRow + int(address&tileColumnMask))
-	id := uint16(m.ramByte(base+cell))<<8 | uint16(m.ramByte(base+cell+1))
-	if id&metatileAnimationMask == metatileAnimationMask {
-		// Resolve exactly one animation indirection. The replacement is a
-		// complete 16-bit final ID. Do not interpret it again.
-		m.MarkFeature(feature.MetatileAnimation)
-		index := metatileAnimationTable + descriptorSize*(int(m.metatileStride)*int(id&metatileIndexMask)+int(m.metatileFrame))
-		id = uint16(m.ramByte(index))<<8 | uint16(m.ramByte(index+1))
-	}
-
-	// Each ID owns two pairs of low and high planes. A palette byte holds two
-	// IDs: an even ID uses the upper nibble and an odd ID uses the lower
-	// nibble. The plane set selects the two-bit palette in that nibble.
-	data := metatilePlaneTable + int(id)*metatileRecordSize
-	packed := m.ramByte(metatilePaletteTable + int(id>>1))
-	shift := uint(6)
-
-	if id&1 != 0 {
-		shift = 2
-	}
-
-	if m.wideBanks && m.secondPlane {
-		data += 2
-		shift -= 2
-	}
-
-	m.fetch.metatileLow = m.ramByte(data)
-	m.fetch.metatileHigh = m.ramByte(data + 1)
-	m.fetch.metatilePalette = mapperbase.RepeatAttributePalette(packed >> shift & paletteNumberMask)
-	m.fetch.metatileFetchesLeft = postNameFetchCount
 }
 
 func (m *Mapper) ramByte(offset int) byte {

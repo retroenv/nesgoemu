@@ -187,23 +187,6 @@ func (m *Mapper) writePlaneRegisters(address uint16, value byte) {
 	}
 }
 
-func (m *Mapper) writeMetatileRegisters(address uint16, value byte) {
-	switch address {
-	case regMetatileMode:
-		m.metatileEnabled = value&controlEnable != 0
-		m.markGraphicsModes()
-
-	case regMetatileTable0, regMetatileTable1, regMetatileTable2, regMetatileTable3:
-		m.metatileTables[address-regMetatileTable0] = value
-
-	case regMetatileStride:
-		m.metatileStride = metatileDefaultStride << (value & modeMask)
-
-	case regMetatileFrame:
-		m.metatileFrame = value
-	}
-}
-
 func (m *Mapper) writeSwizzleRegisters(address uint16, value byte) {
 	switch address {
 	case regSwizzleMode:
