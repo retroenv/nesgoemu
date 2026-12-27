@@ -6,6 +6,22 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
 )
 
+// Offsets in the $5006 state stream do not depend on CPU register addresses.
+const (
+	statePRGMode        = 0x00
+	statePRGSelect      = 0x01
+	statePRGBankHigh    = 0x02
+	statePRGBankLow     = 0x03
+	stateDescriptor     = 0x32
+	stateDescriptorHigh = 0x33
+	stateDescriptorLow  = 0x34
+	stateWide           = 0x50
+	stateSpriteMode     = 0x51
+	stateSecondPlane    = 0x52
+	stateSpritePlane    = 0x53
+	stateUnavailable    = 0xff // Unimplemented stream fields return this byte.
+)
+
 var declaredFeatures = []feature.ID{
 	feature.PRGBanking,
 	feature.CHRBanking,
@@ -33,4 +49,103 @@ var declaredFeatures = []feature.ID{
 // when the header is available.
 func New800(base *mapperbase.Base) (bus.Mapper, error) {
 	return newMapper(base, false)
+}
+
+func (m *Mapper) writeCopyRegisters(address uint16, value byte) {
+	switch address {
+	case regCopySource:
+		m.copySource = value & modeMask
+
+	case regCopyDestination:
+		m.copyDestination = value & modeMask // The destination stays WorkRam in this build.
+
+	case regCopyFromLow, regCopyFromHigh:
+		// The byte order of the copy unit is different from the PRG and CHR
+		// bank registers.
+		setBankByte(&m.copyFrom, address == regCopyFromHigh, value)
+
+	case regCopyToLow, regCopyToHigh:
+		setBankByte(&m.copyTo, address == regCopyToHigh, value)
+
+	case regCopyCount:
+		m.copyBlocks(value)
+	}
+}
+
+// copyBlocks copies 8 KiB blocks at once. The mapper keeps the destination
+// selector, but the selector has no effect: all copies go to WorkRam. The copy
+// uses no emulated CPU cycles.
+func (m *Mapper) copyBlocks(count byte) {
+	m.MarkFeature(feature.PRGRAM)
+
+	source := m.prgROM
+	switch m.copySource {
+	case copySourceRAM, copySourceRAMAlias:
+		source = m.ram
+
+	case copySourceCHR:
+		source = m.chrROM
+	}
+
+	from := int(m.copyFrom) * prgBankSize
+	to := int(m.copyTo) * prgBankSize
+	size := int(count) * prgBankSize
+	if from+size > len(source) || to+size > len(m.ram) {
+		return
+	}
+
+	m.MarkFeature(feature.BlockCopy)
+
+	// The forward byte loop is necessary. When the ranges overlap, the copy
+	// repeats the data.
+	for i := range size {
+		m.ram[to+i] = source[from+i]
+	}
+}
+
+// streamValue implements the sparse $5006 snapshot layout. A position is not a
+// CPU register address. An unsupported position returns $FF, not open bus.
+func (m *Mapper) streamValue(cursor byte) byte {
+	switch cursor {
+	case statePRGMode:
+		return m.prgMode
+
+	case statePRGSelect:
+		return m.prgSelect
+
+	case statePRGBankHigh:
+		bank := m.prgBanks[0]
+		if m.isMapper801 {
+			bank &= prgBankMask801
+		}
+
+		return byte(bank >> 8)
+
+	case statePRGBankLow:
+		return byte(m.prgBanks[0])
+
+	case stateDescriptor:
+		return m.descriptor.selected
+
+	case stateDescriptorHigh:
+		return byte(m.descriptor.banks[0] >> 8)
+
+	case stateDescriptorLow:
+		return byte(m.descriptor.banks[0])
+
+	case stateWide:
+		return boolByte(m.wideBanks)
+
+	case stateSpriteMode:
+		return boolByte(m.spriteMode)
+
+	case stateSecondPlane:
+		return boolByte(m.secondPlane)
+
+	case stateSpritePlane:
+		return boolByte(m.spriteSecondPlane) * planeSpriteBit
+
+	default:
+		return stateUnavailable
+	}
 }

@@ -150,22 +150,6 @@ const (
 	attributeModePatternOnly = 3 // Attribute fetches use the pattern path too.
 )
 
-// Offsets in the $5006 state stream do not depend on CPU register addresses.
-const (
-	statePRGMode        = 0x00
-	statePRGSelect      = 0x01
-	statePRGBankHigh    = 0x02
-	statePRGBankLow     = 0x03
-	stateDescriptor     = 0x32
-	stateDescriptorHigh = 0x33
-	stateDescriptorLow  = 0x34
-	stateWide           = 0x50
-	stateSpriteMode     = 0x51
-	stateSecondPlane    = 0x52
-	stateSpritePlane    = 0x53
-	stateUnavailable    = 0xff // Unimplemented stream fields return this byte.
-)
-
 const (
 	// The CPU windows of this board start at $6000. Four windows can switch.
 	// The fifth ($E000) is fixed. $6000 is not always RAM: the older mapper-220
