@@ -330,7 +330,7 @@ func (m *mapper128) readPort(address uint16, peek bool) (byte, bool) {
 		return m.pcm.sample, true
 
 	default:
-		return read5000(address, n8ProCompatibilityReadback)
+		return readIdentification(address, n8ProCompatibilityReadback)
 	}
 }
 

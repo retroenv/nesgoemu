@@ -248,12 +248,12 @@ func (m *Mapper) markGraphicsModes() {
 }
 
 func (m *Mapper) readRegister(address uint16) byte {
-	readback := emulatorReadback
+	readback := identification800
 	if m.isMapper801 {
 		readback = n8ProCompatibilityReadback
 	}
 
-	if value, ok := read5000(address, readback); ok {
+	if value, ok := readIdentification(address, readback); ok {
 		return value
 	}
 
@@ -322,13 +322,13 @@ func (m *Mapper) readPRGBankRecord(address uint16) byte {
 	}
 }
 
-func read5000(address uint16, readback string) (byte, bool) {
-	offset := int(address) - regReadbackStart
-	if offset < 0 || offset >= len(readback) {
+func readIdentification(address uint16, identification string) (byte, bool) {
+	offset := int(address) - regIdentification
+	if offset < 0 || offset >= len(identification) {
 		return 0, false
 	}
 
-	return readback[offset], true
+	return identification[offset], true
 }
 
 func setBankByte(bank *uint16, high bool, value byte) {
