@@ -94,7 +94,7 @@ func (m *Mapper) writePatternRegisters(address uint16, value byte) {
 
 	case regCHRSelect:
 		m.MarkFeature(feature.CHRSourceSelect)
-		m.chrSelect = value & chrSelectMask
+		m.chrSelect = value & m.chrSelectMask
 		m.chrRAM[m.chrSelect] = value&bankSourceRAM != 0
 
 	case regCHRBankHigh, regCHRBankLow:
@@ -131,10 +131,10 @@ func (m *Mapper) writeDescriptorRegisters(address uint16, value byte) {
 
 	case regDescriptorSelect:
 		m.descriptorRAM[m.descriptor.selected] = value&bankSourceRAM != 0
-		m.patternRAM[m.descriptor.selected] = value&descriptorPatternRAM != 0
+		m.patternRAM[m.descriptor.selected] = value&m.patternRAMMask != 0
 
 	case regManualScroll:
-		m.manualScroll = value
+		m.manualScroll = value & m.manualScrollMask
 
 	case regVerticalPosition:
 		m.verticalPosition = value
@@ -206,7 +206,7 @@ func (m *Mapper) writeSwizzleRegisters(address uint16, value byte) {
 		m.swizzleCursor++
 
 	case regSwizzlePage:
-		m.swizzlePage = value & swizzlePageMask
+		m.swizzlePage = value & m.swizzlePageMask
 	}
 }
 
@@ -248,12 +248,7 @@ func (m *Mapper) markGraphicsModes() {
 }
 
 func (m *Mapper) readRegister(address uint16) byte {
-	readback := identification800
-	if m.isMapper801 {
-		readback = n8ProCompatibilityReadback
-	}
-
-	if value, ok := readIdentification(address, readback); ok {
+	if value, ok := readIdentification(address, m.identification); ok {
 		return value
 	}
 

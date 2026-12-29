@@ -130,6 +130,7 @@ const (
 	prgGraphicsLatch     = 0x40 // CPU reads return zero. The data goes to $50B0.
 	prgFlagsMask         = 0xf8 // Bits 5:3 are kept, but this core does not use them.
 	prgSelectMask        = 0x03
+	prgBankMask          = 0xffff
 	chrSelectMask        = 0x0f
 	ntSelectMask         = 0x03
 	modeMask             = 0x03

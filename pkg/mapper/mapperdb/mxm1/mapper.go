@@ -22,7 +22,6 @@
 package mxm1
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/retroenv/nesgoemu/pkg/bus"
@@ -31,8 +30,28 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/ppu/renderstate"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
 	"github.com/retroenv/retrogolib/arch/system/nes"
+	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 )
+
+// settings holds the values that are different on mappers 800 and 801. The code
+// uses isMapper801 only where the behavior is different.
+type settings struct {
+	isMapper801 bool
+
+	features       []feature.ID
+	identification string
+	irqAssertPhase byte // PICC value on the first CPU clock that sees a new pending IRQ.
+	snapshotFormat string
+	validateLayout func(*cartridge.Cartridge) error
+
+	// These masks select the register bits that the mapper uses.
+	chrSelectMask    byte
+	manualScrollMask byte
+	patternRAMMask   byte // Pattern source in the descriptor selector.
+	prgBankMask      uint16
+	swizzlePageMask  byte
+}
 
 // window caches an effective mapping. It is separate from the register
 // readback. A write to a source selector can change the register state before
@@ -49,7 +68,6 @@ type registers struct {
 	prgFlags  [cpuWindowCount]byte
 	prgMode   byte
 	prgSelect byte
-	readLatch byte
 
 	altBank    uint16
 	altEnabled bool
@@ -83,6 +101,7 @@ type registers struct {
 	wideBanks         bool
 
 	readInhibit byte
+	readLatch   byte
 	writeBank   uint16
 
 	copyDestination byte
@@ -137,12 +156,14 @@ type fetchState struct {
 // of MXM.
 type Mapper struct {
 	*mapperbase.Base
-	isMapper801 bool
-
+	settings
 	registers
+
 	fetch fetchState
 
-	prgROM, chrROM, ram []byte
+	chrROM []byte
+	prgROM []byte
+	ram    []byte
 
 	cpuWindows [cpuWindowCount]window
 	ntWindows  [ntWindowCount]window
@@ -265,7 +286,7 @@ func (m *Mapper) ClockCPU(cycles uint64) {
 	for range cycles {
 		m.irqPhase = (m.irqPhase + 1) & irqPhaseMask
 		if m.irqPending && !m.previousPending {
-			m.irqPhase = irqAssertPhase
+			m.irqPhase = m.irqAssertPhase
 		}
 
 		m.previousPending = m.irqPending
@@ -309,7 +330,7 @@ func (m *Mapper) writeNameTable(address uint16, value byte) bool {
 	return true
 }
 
-func newMapper(base *mapperbase.Base, isMapper801 bool) (bus.Mapper, error) {
+func newMapper(base *mapperbase.Base, s settings) (bus.Mapper, error) {
 	cart := base.Cartridge()
 	if err := mapperbase.ValidateRAMSizes(cart); err != nil {
 		return nil, fmt.Errorf("checking RAM sizes: %w", err)
@@ -317,12 +338,8 @@ func newMapper(base *mapperbase.Base, isMapper801 bool) (bus.Mapper, error) {
 	if cart.NES2 != nil && cart.NES2.Submapper != 0 {
 		return nil, fmt.Errorf("MXM-1 submapper %d is not supported", cart.NES2.Submapper)
 	}
-	if isMapper801 {
-		if err := validateLayout801(cart); err != nil {
-			return nil, err
-		}
-	} else if len(cart.PRG) < prgBankSize || len(cart.PRG)%prgBankSize != 0 {
-		return nil, errors.New("MXM-1 requires PRG ROM in 8 KiB banks")
+	if err := s.validateLayout(cart); err != nil {
+		return nil, err
 	}
 
 	ramSize := mapperbase.PrgRAMSize(cart)
@@ -332,10 +349,10 @@ func newMapper(base *mapperbase.Base, isMapper801 bool) (bus.Mapper, error) {
 	}
 
 	m := &Mapper{
-		Base:        base,
-		isMapper801: isMapper801,
-		prgROM:      cart.PRG,
-		chrROM:      cart.CHR,
+		Base:     base,
+		settings: s,
+		prgROM:   cart.PRG,
+		chrROM:   cart.CHR,
 		// MXM adds one nametable page to the PRG RAM of the header.
 		ram: make([]byte, ramSize+ntBankSize),
 	}
@@ -349,7 +366,7 @@ func newMapper(base *mapperbase.Base, isMapper801 bool) (bus.Mapper, error) {
 		return nil, fmt.Errorf("initializing mapper: %w", err)
 	}
 
-	for _, id := range declaredFeatures {
+	for _, id := range m.features {
 		m.DeclareFeature(id)
 	}
 

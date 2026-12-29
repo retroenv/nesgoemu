@@ -18,10 +18,7 @@ func (m *Mapper) cpuReadWindow(slot int) window {
 }
 
 func (m *Mapper) mapCPU(slot int, bank uint16, flags byte) {
-	if m.isMapper801 {
-		// Only nine bits of the PRG bank register select an address.
-		bank &= prgBankMask801
-	}
+	bank &= m.prgBankMask
 
 	w := window{
 		data: m.prgROM,

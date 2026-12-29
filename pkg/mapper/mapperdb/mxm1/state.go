@@ -13,7 +13,9 @@ import (
 const maxWindowOffset = math.MaxUint16 * prgBankSize
 
 // SnapshotFormat identifies the direct mapper state format.
-func (*Mapper) SnapshotFormat() string { return "mxm1-v1" }
+func (m *Mapper) SnapshotFormat() string {
+	return m.snapshotFormat
+}
 
 // TransferState keeps effective windows separate from register readback.
 func (m *Mapper) TransferState(archive *stateio.Archive) error {
@@ -44,14 +46,7 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 // validState reports whether the restored selectors are in the range of their
 // registers. The selectors are indexes of fixed tables.
 func (m *Mapper) validState() bool {
-	chrSelectLimit := byte(chrSelectMask)
-	swizzlePageLimit := byte(swizzlePageMask)
-	if m.isMapper801 {
-		chrSelectLimit = chrSelectMask801
-		swizzlePageLimit = swizzlePageMask801
-	}
-
-	return m.prgSelect <= prgSelectMask && m.chrSelect <= chrSelectLimit && m.swizzlePage <= swizzlePageLimit &&
+	return m.prgSelect <= prgSelectMask && m.chrSelect <= m.chrSelectMask && m.swizzlePage <= m.swizzlePageMask &&
 		m.descriptor.selected <= ntSelectMask && m.nametable.selected <= ntSelectMask &&
 		m.fetch.tileTable <= ntSelectMask && m.fetch.metatileFetchesLeft <= postNameFetchCount
 }

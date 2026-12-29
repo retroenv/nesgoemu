@@ -27,7 +27,7 @@ const (
 
 const (
 	prgBankHighMask801    = 0x07
-	prgBankMask801        = 0x01ff
+	prgBankMask801        = 0x01ff // Only nine bits of the bank register select an address.
 	chrBankHighMask801    = 0x3f
 	chrSelectMask801      = 0x3f
 	descriptorBankMask801 = 0x07ff
@@ -46,7 +46,21 @@ const (
 
 // New801 constructs mapper 801, submapper 0.
 func New801(base *mapperbase.Base) (bus.Mapper, error) {
-	return newMapper(base, true)
+	return newMapper(base, settings{
+		isMapper801: true,
+
+		features:       features800,
+		identification: n8ProCompatibilityReadback,
+		irqAssertPhase: irqAssertPhase,
+		snapshotFormat: "mxm1-v1",
+		validateLayout: validateLayout801,
+
+		chrSelectMask:    chrSelectMask801,
+		manualScrollMask: byteMask,
+		patternRAMMask:   descriptorPatternRAM,
+		prgBankMask:      prgBankMask801,
+		swizzlePageMask:  swizzlePageMask801,
+	})
 }
 
 func (m *Mapper) writeBank801(address uint16, value byte) bool {
@@ -63,7 +77,7 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 		m.writePRGBank(false, value)
 
 	case reg801CHRSelect:
-		m.chrSelect = value & chrSelectMask801
+		m.chrSelect = value & m.chrSelectMask
 
 	case reg801CHRBankHigh, reg801CHRBankLow:
 		slot := m.chrSelect
@@ -98,9 +112,6 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 
 func (m *Mapper) writeSwizzle801(address uint16, value byte) bool {
 	switch address {
-	case regSwizzlePage:
-		m.swizzlePage = value & swizzlePageMask801
-
 	case reg801SwizzleOffset:
 		m.swizzleOffset801 = value
 

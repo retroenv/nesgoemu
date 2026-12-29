@@ -1,9 +1,12 @@
 package mxm1
 
 import (
+	"errors"
+
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/nesgoemu/pkg/feature"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
+	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 )
 
 // Offsets in the $5006 state stream do not depend on CPU register addresses.
@@ -22,7 +25,8 @@ const (
 	stateUnavailable    = 0xff // Unimplemented stream fields return this byte.
 )
 
-var declaredFeatures = []feature.ID{
+// features800 are the features of the emulator in the demo package.
+var features800 = []feature.ID{
 	feature.PRGBanking,
 	feature.CHRBanking,
 	feature.CHRSourceSelect,
@@ -48,7 +52,19 @@ var declaredFeatures = []feature.ID{
 // New800 constructs mapper 800, submapper 0. It uses the NES 2.0 RAM sizes
 // when the header is available.
 func New800(base *mapperbase.Base) (bus.Mapper, error) {
-	return newMapper(base, false)
+	return newMapper(base, settings{
+		features:       features800,
+		identification: identification800,
+		irqAssertPhase: irqAssertPhase,
+		snapshotFormat: "mxm1-v1",
+		validateLayout: validateLayout800,
+
+		chrSelectMask:    chrSelectMask,
+		manualScrollMask: byteMask,
+		patternRAMMask:   descriptorPatternRAM,
+		prgBankMask:      prgBankMask,
+		swizzlePageMask:  swizzlePageMask,
+	})
 }
 
 func (m *Mapper) writeCopyRegisters(address uint16, value byte) {
@@ -114,12 +130,7 @@ func (m *Mapper) streamValue(cursor byte) byte {
 		return m.prgSelect
 
 	case statePRGBankHigh:
-		bank := m.prgBanks[0]
-		if m.isMapper801 {
-			bank &= prgBankMask801
-		}
-
-		return byte(bank >> 8)
+		return byte((m.prgBanks[0] & m.prgBankMask) >> 8)
 
 	case statePRGBankLow:
 		return byte(m.prgBanks[0])
@@ -148,4 +159,11 @@ func (m *Mapper) streamValue(cursor byte) byte {
 	default:
 		return stateUnavailable
 	}
+}
+
+func validateLayout800(cart *cartridge.Cartridge) error {
+	if len(cart.PRG) < prgBankSize || len(cart.PRG)%prgBankSize != 0 {
+		return errors.New("MXM-1 requires PRG ROM in 8 KiB banks")
+	}
+	return nil
 }
