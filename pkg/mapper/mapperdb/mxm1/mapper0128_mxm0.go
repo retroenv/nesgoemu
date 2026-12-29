@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	// The NES 2.0 header of the N8 Pro release specifies 2 MiB of PRG ROM
+	// The NES 2.0 header of the N8 PRO release specifies 2 MiB of PRG ROM
 	// and 256 KiB of CHR ROM. See https://somethingnerdy.com/downloads/.
 	mapper128CHRSize = 256 * 1024
 	mapper128PRGSize = 2 * 1024 * 1024
@@ -30,8 +30,8 @@ const (
 	frameSlotCount    = 4
 	mapper128WorkSize = frameSlotCount*frameSize + ntWindowCount*ntBankSize
 
-	reg128FIFO           = 0x40f0
-	reg128FIFOStatus     = 0x40f1
+	regFIFO              = 0x40f0
+	regFIFOStatus        = 0x40f1
 	reg128TransferMode   = 0x5095
 	reg128TransferStatus = 0x5096
 	reg128TransferEnable = 0x5097
@@ -92,7 +92,7 @@ func New128(base *mapperbase.Base) (bus.Mapper, error) {
 	return m, nil
 }
 
-// mapper128 implements the registers used by the N8 Pro release of Bad Apple
+// mapper128 implements the registers used by the N8 PRO release of Bad Apple
 // Ultimate NES Demake. The release ROM and FPGA configuration are the
 // references for register behavior. See https://somethingnerdy.com/downloads/.
 type mapper128 struct {
@@ -300,13 +300,13 @@ func (m *mapper128) lowPRGOffset(address uint16) int {
 
 func (m *mapper128) readPort(address uint16, peek bool) (byte, bool) {
 	switch address {
-	case reg128FIFO:
+	case regFIFO:
 		if peek {
 			return m.fifo.response[0], true
 		}
 		return m.fifo.readResponse(), true
 
-	case reg128FIFOStatus:
+	case regFIFOStatus:
 		if m.fifo.responseLength == 0 {
 			return fifoStatusBase | fifoResponseEmptyBit, true
 		}
@@ -330,7 +330,7 @@ func (m *mapper128) readPort(address uint16, peek bool) (byte, bool) {
 		return m.pcm.sample, true
 
 	default:
-		return readIdentification(address, n8ProCompatibilityReadback)
+		return readIdentification(address, identification128)
 	}
 }
 

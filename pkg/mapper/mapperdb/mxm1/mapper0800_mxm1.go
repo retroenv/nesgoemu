@@ -20,8 +20,8 @@ const (
 	stateDescriptorLow  = 0x34
 	stateWide           = 0x50
 	stateSpriteMode     = 0x51
-	stateSecondPlane    = 0x52
-	stateSpritePlane    = 0x53
+	stateSecondSet      = 0x52
+	stateSpriteSet      = 0x53
 	stateUnavailable    = 0xff // Unimplemented stream fields return this byte.
 )
 
@@ -43,7 +43,7 @@ var features800 = []feature.ID{
 	feature.MetatileAnimation,
 	feature.GraphicsSets,
 	feature.SpriteExtendedMode,
-	feature.ScanlineRemap,
+	feature.ScanlineSwizzle,
 	feature.ScanlineIRQ,
 	feature.PPUBusTiming,
 	feature.PPURegisterCapture,
@@ -55,7 +55,7 @@ func New800(base *mapperbase.Base) (bus.Mapper, error) {
 	return newMapper(base, settings{
 		features:       features800,
 		identification: identification800,
-		irqAssertPhase: irqAssertPhase,
+		piccLoad:       piccLoad800,
 		snapshotFormat: "mxm1-v1",
 		validateLayout: validateLayout800,
 
@@ -119,9 +119,9 @@ func (m *Mapper) copyBlocks(count byte) {
 	}
 }
 
-// streamValue implements the sparse $5006 snapshot layout. A position is not a
+// stateByte implements the sparse $5006 snapshot layout. A position is not a
 // CPU register address. An unsupported position returns $FF, not open bus.
-func (m *Mapper) streamValue(cursor byte) byte {
+func (m *Mapper) stateByte(cursor byte) byte {
 	switch cursor {
 	case statePRGMode:
 		return m.prgMode
@@ -150,11 +150,11 @@ func (m *Mapper) streamValue(cursor byte) byte {
 	case stateSpriteMode:
 		return boolByte(m.spriteMode)
 
-	case stateSecondPlane:
-		return boolByte(m.secondPlane)
+	case stateSecondSet:
+		return boolByte(m.secondSet)
 
-	case stateSpritePlane:
-		return boolByte(m.spriteSecondPlane) * planeSpriteBit
+	case stateSpriteSet:
+		return boolByte(m.spriteSecondSet) * graphicsSetSprite
 
 	default:
 		return stateUnavailable

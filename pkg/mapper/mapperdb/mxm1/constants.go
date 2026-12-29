@@ -2,18 +2,23 @@ package mxm1
 
 import "github.com/retroenv/retrogolib/arch/system/nes"
 
-const name = "MXM-1"
-const name128 = "MXM-0"
+const (
+	name = "MXM-1" // Mappers 800 and 801.
+
+	// The MXM developers say that Bad Apple uses something that approximates
+	// the board they called MXM-0.
+	name128 = "MXM-0"
+)
 
 // Register names describe mapper 800 in the demo package. The readback and
 // write layouts overlap but are not symmetric, so their ranges have separate
-// names. These addresses do not apply to the older mapper-220 minimapper.
+// names. These addresses do not apply to the mini mapper (220).
 const (
 	// The emulator returns these bytes at $5000-$5005 for compatibility.
 	// In the Hover Boots FPGA, SPI configuration affects the read of $5000.
 	// The purpose of the six-byte readback is unknown.
-	identification800          = "\x9f\x00\x17\x14\x17\x14"
-	n8ProCompatibilityReadback = "\x8c\x00\x00\x00\x00\x00"
+	identification800 = "\x9f\x00\x17\x14\x17\x14"
+	identification128 = "\x8c\x00\x00\x00\x00\x00"
 
 	registerGroupMask = 0xfff0 // The decoder dispatches blocks of 16 addresses.
 
@@ -53,9 +58,10 @@ const (
 	regCHRBankLow  = 0x5023
 
 	// A detected scanline match latches the pending state. An enabled match
-	// also asserts the CPU IRQ. A read of Acknowledge clears the pending state
-	// and returns a phase value. The game uses this value to compensate for
-	// the CPU interrupt-entry timing.
+	// also asserts the CPU IRQ. Reading $5033 acknowledges the IRQ and returns
+	// the four-bit Post Interrupt Cycle Counter (PICC). Former Dawn uses PICC
+	// to adjust the handler delay for variable IRQ entry timing and reduce
+	// raster jitter.
 	regIRQEnable      = 0x5030
 	regIRQTarget      = 0x5031
 	regIRQData        = 0x5032 // Stored, but unused by the demo's comparator.
@@ -64,12 +70,12 @@ const (
 	// Extended backgrounds use a per-tile descriptor table for each nametable.
 	// The descriptor selects a pattern bank and gives palette information. The
 	// normal PPU still uses the name, attribute, low-plane, and high-plane
-	// bytes.
+	// bytes. The attribute mode in Mode applies to all four nametables.
 	regDescriptorMode   = 0x5040
 	regDescriptorSelect = 0x5041
 	regDescriptorHigh   = 0x5042
 	regDescriptorLow    = 0x5043
-	regManualScroll     = 0x504e // A nonzero value stops captured $2005 writes from setting Y.
+	regManualScroll     = 0x504e // A nonzero value stops captured $2005 writes from setting Y. See manualScrollMask.
 	regVerticalPosition = 0x504f
 
 	// Banked nametable reads select 1 KiB windows in graphics ROM or WorkRam.
@@ -80,18 +86,23 @@ const (
 	regNametableHigh   = 0x5052
 	regNametableLow    = 0x5053
 
-	// The background and sprite paths have separate second-set selectors. The
-	// read inhibit counts CPU cycles. It suppresses data, but fetch and IRQ
-	// tracking continue. WriteBank selects a 64 KiB WorkRam upload segment. A
+	// The background and sprite paths have separate second-set selectors. A
 	// change of the graphics set changes the fetch data at once. The mapper
-	// does not blend consecutive displayed frames.
-	regPlaneMode      = 0x5080
-	regPlaneSelect    = 0x5081
-	regReadInhibit    = 0x5082
-	regWriteBankGroup = 0x5090
-	regWriteBankHigh  = 0x5092
-	regWriteBankLow   = 0x5093
-	regGraphicsLatch  = 0x50b0
+	// does not blend consecutive displayed frames. A graphics set is not a bit
+	// plane: each set has a low and a high plane. WriteBank selects a 64 KiB
+	// WorkRam upload segment.
+	//
+	// PPU Error Correction Kickoff (PECK) keeps an area blank when timing varies.
+	// A write to $5082 replaces the countdown in CPU cycles. Zero cancels it.
+	// While the count is nonzero, the PPU receives zero for each fetch, but
+	// fetch and IRQ tracking continue.
+	regGraphicsSetMode   = 0x5080
+	regGraphicsSetSelect = 0x5081
+	regPECK              = 0x5082
+	regWriteBankGroup    = 0x5090
+	regWriteBankHigh     = 0x5092
+	regWriteBankLow      = 0x5093
+	regGraphicsLatch     = 0x50b0
 
 	// Copy offsets and count are in 8 KiB units. A write to Count starts the
 	// copy at once, with no busy period. Unlike other bank registers, these
@@ -112,9 +123,11 @@ const (
 	regMetatileTable1 = 0x50d2
 	regMetatileTable2 = 0x50d3
 	regMetatileTable3 = 0x50d4
-	regMetatileStride = 0x50d5 // Selects 8, 16, 32 or 64 entries per animation.
+	regMetatileStride = 0x50d5 // Selects 8, 16, 32 or 64 entries per animation, one for each frame.
 	regMetatileFrame  = 0x50d6
 
+	// The scanline swizzler maps each output scanline to a source Y position
+	// through a programmable lookup table.
 	// A read of Mode resets the upload cursor. A write to Data uploads
 	// successive entries across the whole table. Page selects the 256-byte
 	// lookup page for rendering. It does not select the upload destination.
@@ -125,26 +138,28 @@ const (
 )
 
 const (
-	controlEnable        = 0x01
-	bankSourceRAM        = 0x80 // Clear selects ROM; set selects cartridge WorkRam.
-	prgGraphicsLatch     = 0x40 // CPU reads return zero. The data goes to $50B0.
-	prgFlagsMask         = 0xf8 // Bits 5:3 are kept, but this core does not use them.
-	prgSelectMask        = 0x03
-	prgBankMask          = 0xffff
-	chrSelectMask        = 0x0f
-	ntSelectMask         = 0x03
-	modeMask             = 0x03
-	extendedModeEnable   = 0x80 // Enables descriptor or banked-nametable handling.
-	descriptorPatternRAM = 0x40 // Pattern source. It is independent of the descriptor source.
-	planeBackgroundBit   = 0x01
-	planeSpriteBit       = 0x02
-	swizzlePageMask      = 0x03
+	controlEnable         = 0x01
+	bankSourceRAM         = 0x80 // Clear selects ROM; set selects cartridge WorkRam.
+	prgGraphicsLatch      = 0x40 // CPU reads return zero. The data goes to $50B0.
+	prgFlagsMask          = 0xf8 // Bits 5:3 are kept, but this core does not use them.
+	prgSelectMask         = 0x03
+	prgBankMask           = 0xffff
+	chrSelectMask         = 0x0f
+	ntSelectMask          = 0x03
+	modeMask              = 0x03
+	extendedModeEnable    = 0x80 // Enables descriptor or banked-nametable handling.
+	descriptorPatternRAM  = 0x40 // Pattern source. It is independent of the descriptor source.
+	graphicsSetBackground = 0x01
+	graphicsSetSprite     = 0x02
+	swizzlePageMask       = 0x03
 
 	copySourcePRG      = 0
 	copySourceRAM      = 1
 	copySourceCHR      = 2
 	copySourceRAMAlias = 3 // This selector also selects RAM.
 
+	// The MXM developers call modes 1 and 2 "8x1 Attributes Mode 1" and "Mode 2".
+	// For one nametable, mode 1 uses 16 KiB of descriptors and mode 2 uses 4 KiB.
 	attributeModeTile        = 0 // One palette for each tile descriptor.
 	attributeModeFineY       = 1 // The palette descriptors have a stride of one bank for each row.
 	attributeModePackedRows  = 2 // Two-bit palettes of four scanlines, packed in one byte.
@@ -153,8 +168,8 @@ const (
 
 const (
 	// The CPU windows of this board start at $6000. Four windows can switch.
-	// The fifth ($E000) is fixed. $6000 is not always RAM: the older mapper-220
-	// minimapper puts control and palette-response registers in this range.
+	// The fifth ($E000) is fixed. $6000 is not always RAM: the mini mapper
+	// (220) puts control and palette-response registers in this range.
 	// A mask selects a byte in a window. A bank register selects the base of
 	// the window.
 	prgBankSize    = 0x2000
@@ -171,8 +186,8 @@ const (
 	alternateSlot  = 3      // $C000-$DFFF.
 	lastPRGBank    = 0xffff // Bank -1 as a signed 16-bit number. See mapCPU.
 	defaultCHRRAM  = 0x2000
-	irqPhaseMask   = 0x0f // Four-bit counter, advanced once per CPU cycle.
-	irqAssertPhase = 3    // Reloaded on the first CPU clock observing pending IRQ.
+	piccMask       = 0x0f // PICC wraps every 16 CPU cycles.
+	piccLoad800    = 3    // Reloaded on the first CPU clock observing pending IRQ.
 	byteMask       = 0x00ff
 	bankHighMask   = 0xff00
 

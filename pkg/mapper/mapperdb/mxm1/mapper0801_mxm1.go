@@ -50,8 +50,8 @@ func New801(base *mapperbase.Base) (bus.Mapper, error) {
 		isMapper801: true,
 
 		features:       features800,
-		identification: n8ProCompatibilityReadback,
-		irqAssertPhase: irqAssertPhase,
+		identification: identification128,
+		piccLoad:       piccLoad800,
 		snapshotFormat: "mxm1-v1",
 		validateLayout: validateLayout801,
 

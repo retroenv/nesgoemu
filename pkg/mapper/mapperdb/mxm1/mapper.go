@@ -41,7 +41,7 @@ type settings struct {
 
 	features       []feature.ID
 	identification string
-	irqAssertPhase byte // PICC value on the first CPU clock that sees a new pending IRQ.
+	piccLoad       byte // PICC value on the first CPU clock that sees a new pending IRQ.
 	snapshotFormat string
 	validateLayout func(*cartridge.Cartridge) error
 
@@ -81,7 +81,7 @@ type registers struct {
 	irqEnabled      bool
 	irqData         byte
 	irqPending      bool
-	irqPhase        byte
+	picc            byte
 	irqTarget       byte
 	previousPending bool
 	scanline        byte
@@ -95,14 +95,14 @@ type registers struct {
 	ntMode    byte
 	ntRAM     [ntWindowCount]bool
 
-	secondPlane       bool
-	spriteMode        bool
-	spriteSecondPlane bool
-	wideBanks         bool
+	secondSet       bool
+	spriteMode      bool
+	spriteSecondSet bool
+	wideBanks       bool
 
-	readInhibit byte
-	readLatch   byte
-	writeBank   uint16
+	peckCycles byte
+	readLatch  byte
+	writeBank  uint16
 
 	copyDestination byte
 	copyFrom        uint16
@@ -123,7 +123,7 @@ type registers struct {
 	swizzleOffset801   byte
 	swizzlePosition801 byte
 
-	streamCursor byte
+	stateCursor byte
 
 	manualScroll     byte
 	ppuRegisters     [ppuRegisterCount]byte
@@ -153,7 +153,7 @@ type fetchState struct {
 }
 
 // Mapper supplies the CPU windows, PPU fetch substitutions, and scanline IRQ
-// of MXM.
+// of MXM-1.
 type Mapper struct {
 	*mapperbase.Base
 	settings
@@ -281,18 +281,19 @@ func (m *Mapper) ObservePPURegisterWrite(address uint16, value byte) {
 	}
 }
 
-// ClockCPU clocks the IRQ-entry phase and the temporary PPU-read inhibit.
+// ClockCPU advances PICC and the PECK countdown.
+// PICC reloads when the IRQ becomes pending and keeps counting after acknowledgement.
 func (m *Mapper) ClockCPU(cycles uint64) {
 	for range cycles {
-		m.irqPhase = (m.irqPhase + 1) & irqPhaseMask
+		m.picc = (m.picc + 1) & piccMask
 		if m.irqPending && !m.previousPending {
-			m.irqPhase = m.irqAssertPhase
+			m.picc = m.piccLoad
 		}
 
 		m.previousPending = m.irqPending
 
-		if m.readInhibit != 0 {
-			m.readInhibit--
+		if m.peckCycles != 0 {
+			m.peckCycles--
 		}
 	}
 }
@@ -353,7 +354,7 @@ func newMapper(base *mapperbase.Base, s settings) (bus.Mapper, error) {
 		settings: s,
 		prgROM:   cart.PRG,
 		chrROM:   cart.CHR,
-		// MXM adds one nametable page to the PRG RAM of the header.
+		// MXM-1 adds one nametable page to the PRG RAM of the header.
 		ram: make([]byte, ramSize+ntBankSize),
 	}
 

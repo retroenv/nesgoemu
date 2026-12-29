@@ -8,7 +8,7 @@ import (
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 )
 
-// observeFetch runs before data substitution, also when reads are inhibited.
+// observeFetch runs before data substitution, even while PECK masks the data.
 // Only tile-name reads increment nameReads. Attribute and pattern reads update
 // the repeated-address detector.
 func (m *Mapper) observeFetch(address uint16) bool {
@@ -99,7 +99,7 @@ func (m *Mapper) readVRAM(address uint16) byte {
 		mapped = address&scanlineSwizzleKeepMask | uint16(y>>3)<<tileRowShift
 	}
 
-	if m.readInhibit != 0 {
+	if m.peckCycles != 0 {
 		return 0
 	}
 
@@ -113,7 +113,7 @@ func (m *Mapper) readVRAM(address uint16) byte {
 	if name || !m.spriteMode {
 		return m.mappedVRAM(mapped)
 	}
-	if !m.spriteSecondPlane {
+	if !m.spriteSecondSet {
 		return m.mappedVRAM(address)
 	}
 
@@ -210,7 +210,7 @@ func (m *Mapper) fetchAttribute(y byte) byte {
 
 		value := m.descriptorByte(base)
 		palette = value >> 6
-		if m.wideBanks && m.secondPlane {
+		if m.wideBanks && m.secondSet {
 			palette = value >> 4 & paletteNumberMask
 		}
 
@@ -244,7 +244,7 @@ func (m *Mapper) fetchPattern(address uint16) byte {
 
 	// The descriptor gives the large bank number. The PPU gives the tile and
 	// row offset in that bank. Wide mode doubles the bank stride. The
-	// second-plane selector then selects the lower or upper 4 KiB half.
+	// second-set selector then selects the lower or upper 4 KiB half.
 	bank := descriptor & descriptorBankMask
 	if m.isMapper801 {
 		bank = m.descriptorBank801(bank)
@@ -253,7 +253,7 @@ func (m *Mapper) fetchPattern(address uint16) byte {
 	offset := int(bank) * patternPageSize
 	if m.wideBanks {
 		offset *= 2
-		if m.secondPlane {
+		if m.secondSet {
 			offset += patternPageSize
 		}
 	}

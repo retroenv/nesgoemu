@@ -60,7 +60,7 @@ func (m *Mapper) fetchMetatile(address uint16, fineY byte) {
 
 	// Each ID owns two pairs of low and high planes. A palette byte holds two
 	// IDs: an even ID uses the upper nibble and an odd ID uses the lower
-	// nibble. The plane set selects the two-bit palette in that nibble.
+	// nibble. The graphics set selects the two-bit palette in that nibble.
 	data := metatilePlaneTable + int(id)*metatileRecordSize
 	packed := m.ramByte(metatilePaletteTable + int(id>>1))
 	shift := uint(6)
@@ -69,7 +69,7 @@ func (m *Mapper) fetchMetatile(address uint16, fineY byte) {
 		shift = 2
 	}
 
-	if m.wideBanks && m.secondPlane {
+	if m.wideBanks && m.secondSet {
 		data += 2
 		shift -= 2
 	}

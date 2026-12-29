@@ -54,7 +54,7 @@ type mediaFIFO struct {
 
 func (m *mapper128) writeMedia(address uint16, value byte) {
 	switch address {
-	case reg128FIFO:
+	case regFIFO:
 		m.writeFIFO(value)
 
 	case reg128TransferEnable:

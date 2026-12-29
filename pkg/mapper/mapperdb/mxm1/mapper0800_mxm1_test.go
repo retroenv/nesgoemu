@@ -25,7 +25,7 @@ var graphicsModeFeatures = []feature.ID{
 	feature.Metatiles,
 	feature.GraphicsSets,
 	feature.SpriteExtendedMode,
-	feature.ScanlineRemap,
+	feature.ScanlineSwizzle,
 }
 
 // graphicsModeTests enable each mode with register writes. Attribute modes 1
@@ -64,22 +64,22 @@ var graphicsModeTests = []graphicsModeTest{
 	},
 	{
 		name:   "two graphics sets",
-		writes: []registerWrite{{regPlaneMode, planeBackgroundBit}, {regDescriptorMode, extendedModeEnable | attributeModeTile}},
+		writes: []registerWrite{{regGraphicsSetMode, graphicsSetBackground}, {regDescriptorMode, extendedModeEnable | attributeModeTile}},
 		want:   []feature.ID{feature.BGExtendedMode, feature.ExtendedAttributes, feature.GraphicsSets},
 	},
 	{
 		name:   "wide banks without extended background",
-		writes: []registerWrite{{regPlaneMode, planeBackgroundBit}},
+		writes: []registerWrite{{regGraphicsSetMode, graphicsSetBackground}},
 	},
 	{
-		name:   "sprite plane",
-		writes: []registerWrite{{regPlaneMode, planeSpriteBit}},
+		name:   "sprite graphics set",
+		writes: []registerWrite{{regGraphicsSetMode, graphicsSetSprite}},
 		want:   []feature.ID{feature.SpriteExtendedMode},
 	},
 	{
 		name:   "scanline swizzle",
 		writes: []registerWrite{{regSwizzleMode, controlEnable}},
-		want:   []feature.ID{feature.ScanlineRemap},
+		want:   []feature.ID{feature.ScanlineSwizzle},
 	},
 	{
 		name: "disabled modes",
@@ -386,14 +386,14 @@ func TestMetatilesAndAnimationIndirection(t *testing.T) {
 	copy(m.ram[metatilePlaneTable+resolvedID*metatileRecordSize:], []byte{0x10, 0x20, 0x30, 0x40})
 	m.ram[metatilePaletteTable+resolvedID/2] = 0b00_00_10_11 // The odd ID uses the low nibble.
 
-	for planeSet := range byte(2) {
-		m.Write(regPlaneMode, planeBackgroundBit)
-		m.Write(regPlaneSelect, planeSet)
+	for graphicsSet := range byte(2) {
+		m.Write(regGraphicsSetMode, graphicsSetBackground)
+		m.Write(regGraphicsSetSelect, graphicsSet)
 
 		assert.Equal(t, byte(0), b.NameTable.Read(nes.NameTableStart+tileColumn))
-		assert.Equal(t, []byte{0xaa, 0xff}[planeSet], b.NameTable.Read(attributeTableBase))
-		assert.Equal(t, []byte{0x10, 0x30}[planeSet], m.Read(lowPlaneAddress))
-		assert.Equal(t, []byte{0x20, 0x40}[planeSet], m.Read(highPlaneAddress))
+		assert.Equal(t, []byte{0xaa, 0xff}[graphicsSet], b.NameTable.Read(attributeTableBase))
+		assert.Equal(t, []byte{0x10, 0x30}[graphicsSet], m.Read(lowPlaneAddress))
+		assert.Equal(t, []byte{0x20, 0x40}[graphicsSet], m.Read(highPlaneAddress))
 	}
 
 	assert.True(t, mappertest.FeatureUsed(m, feature.MetatileAnimation))
@@ -447,7 +447,7 @@ func TestScanlineSwizzleAndReadInhibit(t *testing.T) {
 		_ = m.Read(0x420)
 	}
 
-	m.Write(regReadInhibit, 2)
+	m.Write(regPECK, 2)
 	assert.Equal(t, byte(0), b.NameTable.Read(nameAddress))
 
 	m.ClockCPU(1)

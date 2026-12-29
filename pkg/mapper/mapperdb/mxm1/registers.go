@@ -10,7 +10,7 @@ func (m *Mapper) writeRegister(address uint16, value byte) {
 	switch address & registerGroupMask {
 	case regStateCursor & registerGroupMask:
 		if address == regStateCursor {
-			m.streamCursor = value
+			m.stateCursor = value
 		}
 
 	case regPRGMode:
@@ -28,8 +28,8 @@ func (m *Mapper) writeRegister(address uint16, value byte) {
 	case regNametableMode:
 		m.writeNametableRegisters(address, value)
 
-	case regPlaneMode, regWriteBankGroup:
-		m.writePlaneRegisters(address, value)
+	case regGraphicsSetMode, regWriteBankGroup:
+		m.writeGraphicsSetRegisters(address, value)
 
 	case regCopyGroup:
 		m.writeCopyRegisters(address, value)
@@ -163,24 +163,24 @@ func (m *Mapper) writeNametableRegisters(address uint16, value byte) {
 	}
 }
 
-func (m *Mapper) writePlaneRegisters(address uint16, value byte) {
+func (m *Mapper) writeGraphicsSetRegisters(address uint16, value byte) {
 	switch address {
-	case regPlaneMode:
+	case regGraphicsSetMode:
 		// Background mode makes a descriptor bank two 4 KiB halves wide.
 		// Sprite mode makes fallback reads use the original PPU address.
-		m.wideBanks = value&planeBackgroundBit != 0
-		m.spriteMode = value&planeSpriteBit != 0
+		m.wideBanks = value&graphicsSetBackground != 0
+		m.spriteMode = value&graphicsSetSprite != 0
 		m.markGraphicsModes()
 
-	case regPlaneSelect:
+	case regGraphicsSetSelect:
 		// The background bit selects the other half and palette pair. The
 		// sprite bit adds 4 KiB to fallback pattern reads. The bits are
 		// independent.
-		m.secondPlane = value&planeBackgroundBit != 0
-		m.spriteSecondPlane = value&planeSpriteBit != 0
+		m.secondSet = value&graphicsSetBackground != 0
+		m.spriteSecondSet = value&graphicsSetSprite != 0
 
-	case regReadInhibit:
-		m.readInhibit = value
+	case regPECK:
+		m.peckCycles = value
 
 	case regWriteBankHigh, regWriteBankLow:
 		setBankByte(&m.writeBank, address == regWriteBankHigh, value)
@@ -243,7 +243,7 @@ func (m *Mapper) markGraphicsModes() {
 	}
 
 	if m.swizzleEnabled {
-		m.MarkFeature(feature.ScanlineRemap)
+		m.MarkFeature(feature.ScanlineSwizzle)
 	}
 }
 
@@ -258,12 +258,12 @@ func (m *Mapper) readRegister(address uint16) byte {
 
 	switch address {
 	case regStateData:
-		cursor := m.streamCursor
-		m.streamCursor++
-		return m.streamValue(cursor)
+		cursor := m.stateCursor
+		m.stateCursor++
+		return m.stateByte(cursor)
 
 	case regStateCursor:
-		return m.streamCursor
+		return m.stateCursor
 
 	case regPRGSelection:
 		return m.prgSelect | m.prgFlags[m.prgSelect]
@@ -273,7 +273,7 @@ func (m *Mapper) readRegister(address uint16) byte {
 		// read registers, so they cannot clear the IRQ by accident.
 		m.irqPending = false
 		m.SetMapperIRQ(false)
-		return m.irqPhase
+		return m.picc
 
 	case regGraphicsLatch:
 		return m.readLatch

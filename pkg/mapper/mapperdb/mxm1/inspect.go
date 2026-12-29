@@ -68,8 +68,8 @@ func (m *Mapper) InspectMemory(address uint16) (byte, bool) {
 // modes depend on the bus history and can generate bytes. WorkRam is not a
 // GraphicsMemory source kind. In these cases the function reports false.
 func (m *Mapper) PPUReadMapping(address uint16) (bus.GraphicsMapping, bool) {
-	if address >= nes.NameTableStart || m.readInhibit != 0 || m.descriptor.enabled ||
-		m.metatileEnabled || m.swizzleEnabled || (m.spriteMode && m.spriteSecondPlane) {
+	if address >= nes.NameTableStart || m.peckCycles != 0 || m.descriptor.enabled ||
+		m.metatileEnabled || m.swizzleEnabled || (m.spriteMode && m.spriteSecondSet) {
 
 		return bus.GraphicsMapping{}, false
 	}
@@ -85,7 +85,7 @@ func (m *Mapper) PPUReadMapping(address uint16) (bus.GraphicsMapping, bool) {
 	}, true
 }
 
-// PPUWriteMapping reports false. MXM uploads go to cartridge WorkRam, and
+// PPUWriteMapping reports false. MXM-1 uploads go to cartridge WorkRam, and
 // GraphicsMemory has no source kind for it. The inherited CHR-RAM mapping would
 // identify the wrong memory.
 func (*Mapper) PPUWriteMapping(uint16) (bus.GraphicsMapping, bool) {
