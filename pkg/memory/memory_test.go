@@ -101,7 +101,12 @@ func TestWriteFrameCounterDoesNotStrobeController(t *testing.T) {
 	assert.Equal(t, byte(1), systemBus.Controller2.Read())
 	memory.Write(0x4017, 1)
 
-	assert.Equal(t, []apuWrite{{address: 0x4017, value: 1}}, apu.writes)
+	assert.Equal(t, []apuWrite{
+		{
+			address: 0x4017,
+			value:   1,
+		},
+	}, apu.writes)
 	assert.Equal(t, byte(0), systemBus.Controller2.Read(), "a frame-counter write must not restart controller reads")
 }
 
@@ -141,7 +146,12 @@ func TestWriteOtherAPURegistersSkipsController(t *testing.T) {
 
 	memory.Write(0x4000, 0xbf)
 
-	assert.Equal(t, []apuWrite{{address: 0x4000, value: 0xbf}}, apu.writes)
+	assert.Equal(t, []apuWrite{
+		{
+			address: 0x4000,
+			value:   0xbf,
+		},
+	}, apu.writes)
 }
 
 type apuWrite struct {

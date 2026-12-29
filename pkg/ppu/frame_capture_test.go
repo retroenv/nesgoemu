@@ -58,8 +58,18 @@ func TestObserveFramesBlankFrameShowsBackdrop(t *testing.T) {
 	}
 
 	assert.Equal(t, 0, second.Rendered())
-	assert.Equal(t, []DotSpan{{Start: 0, End: VisibleDots}}, second.OffSpans(MaskBoth))
-	assert.Equal(t, []DotSpan{{Start: 0, End: VisibleDots}}, second.OffSpans(MaskBackground))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: 0,
+			End:   VisibleDots,
+		},
+	}, second.OffSpans(MaskBoth))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: 0,
+			End:   VisibleDots,
+		},
+	}, second.OffSpans(MaskBackground))
 	assert.Len(t, second.MaskChanges, 0)
 
 	img := second.RGBA()
@@ -86,7 +96,12 @@ func TestObserveFramesRenderedFrame(t *testing.T) {
 	assert.Len(t, frame.OffSpans(MaskBoth), 0)
 	assert.Len(t, frame.OffSpans(MaskBackground), 0)
 	// Sprites stay off for the whole picture.
-	assert.Equal(t, []DotSpan{{Start: 0, End: VisibleDots}}, frame.OffSpans(MaskSprites))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: 0,
+			End:   VisibleDots,
+		},
+	}, frame.OffSpans(MaskSprites))
 
 	// The write in the second period is in that capture, before the picture.
 	changed := (*captures)[1]
@@ -123,9 +138,24 @@ func TestObserveFramesMaskSpansInsidePicture(t *testing.T) {
 	off1Start := 10*DotsPerScanline + 100 + 1
 	off1End := 20*DotsPerScanline + 50 + 1
 	bgEnd := 30*DotsPerScanline + 7 + 1
-	assert.Equal(t, []DotSpan{{Start: off1Start, End: off1End}}, frame.OffSpans(MaskBoth))
-	assert.Equal(t, []DotSpan{{Start: off1Start, End: bgEnd}}, frame.OffSpans(MaskBackground))
-	assert.Equal(t, []DotSpan{{Start: off1Start, End: off1End}}, frame.OffSpans(MaskSprites))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: off1Start,
+			End:   off1End,
+		},
+	}, frame.OffSpans(MaskBoth))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: off1Start,
+			End:   bgEnd,
+		},
+	}, frame.OffSpans(MaskBackground))
+	assert.Equal(t, []DotSpan{
+		{
+			Start: off1Start,
+			End:   off1End,
+		},
+	}, frame.OffSpans(MaskSprites))
 
 	// The scanlines with rendering off for the whole line drew no pixel.
 	for scanline := 11; scanline < 20; scanline++ {

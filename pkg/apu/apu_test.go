@@ -59,7 +59,13 @@ func TestObserveRegisterWritesReportsCycleAddressAndValue(t *testing.T) {
 	a.Write(0x4000, 0xbf)
 	a.Write(0x4016, 0xff)
 
-	assert.Equal(t, []RegisterWrite{{Cycle: 17, Address: 0x4000, Value: 0xbf}}, writes)
+	assert.Equal(t, []RegisterWrite{
+		{
+			Cycle:   17,
+			Address: 0x4000,
+			Value:   0xbf,
+		},
+	}, writes)
 }
 
 func TestFrameIRQDrivesCPULine(t *testing.T) {
@@ -119,7 +125,13 @@ func TestObserveDMCFetchesReportsCycleAddressAndStallCost(t *testing.T) {
 	assert.Equal(t, uint16(0xc0c0), request.Address)
 	a.CompleteDMCTransfer(0, 4)
 
-	assert.Equal(t, []DMCFetch{{Cycle: 21, Address: 0xc0c0, StallCycles: 4}}, fetches)
+	assert.Equal(t, []DMCFetch{
+		{
+			Cycle:       21,
+			Address:     0xc0c0,
+			StallCycles: 4,
+		},
+	}, fetches)
 }
 
 func TestStatusReadClearsOnlyFrameIRQ(t *testing.T) {

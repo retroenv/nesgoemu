@@ -23,8 +23,18 @@ func TestRunCapturesCompletedFrameAndRAM(t *testing.T) {
 		Frames:     2,
 		MaxCycles:  100_000,
 		Completion: &condition,
-		Assertions: []RAMCondition{{Address: testMarkerAddress, Value: 0xa5}},
-		CaptureRAM: []RAMRange{{Start: testMarkerAddress, Length: 1}},
+		Assertions: []RAMCondition{
+			{
+				Address: testMarkerAddress,
+				Value:   0xa5,
+			},
+		},
+		CaptureRAM: []RAMRange{
+			{
+				Start:  testMarkerAddress,
+				Length: 1,
+			},
+		},
 	})
 
 	assert.Equal(t, ExitSuccess, result.Reason)
@@ -55,9 +65,14 @@ func TestRunReportsAssertionFailure(t *testing.T) {
 	sys := newRunnerTestSystem(t, true)
 
 	result := sys.Run(context.Background(), RunOptions{
-		Frames:     1,
-		MaxCycles:  100_000,
-		Assertions: []RAMCondition{{Address: testMarkerAddress, Value: 0x5a}},
+		Frames:    1,
+		MaxCycles: 100_000,
+		Assertions: []RAMCondition{
+			{
+				Address: testMarkerAddress,
+				Value:   0x5a,
+			},
+		},
 	})
 
 	assert.Equal(t, ExitAssertionFailed, result.Reason)

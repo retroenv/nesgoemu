@@ -61,7 +61,13 @@ func TestDMCEnableDefersFetchAndIRQ(t *testing.T) {
 		assert.NoError(t, err)
 	}
 
-	assert.Equal(t, []apu.RegisterWrite{{Cycle: 13, Address: 0x4015, Value: 0x10}}, writes)
+	assert.Equal(t, []apu.RegisterWrite{
+		{
+			Cycle:   13,
+			Address: 0x4015,
+			Value:   0x10,
+		},
+	}, writes)
 	assert.Equal(t, byte(0x10), sys.Bus.APU.Read(0x4015), "a register write must not complete a DMA read")
 	before := sys.CPU.Cycles()
 	for range 3 {

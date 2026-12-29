@@ -99,8 +99,16 @@ func TestNativeAudio(t *testing.T) {
 }
 
 func TestNativeRejectsUnsupportedBoard(t *testing.T) {
-	for _, opts := range []NativeOptions{{Mapper: 4095, CHR: make([]byte, 8192)},
-		{CHR: make([]byte, 8192), Mirror: cartridge.MirrorMode(255)}} {
+	for _, opts := range []NativeOptions{
+		{
+			Mapper: 4095,
+			CHR:    make([]byte, 8192),
+		},
+		{
+			CHR:    make([]byte, 8192),
+			Mirror: cartridge.MirrorMode(255),
+		},
+	} {
 		_, err := NewNative(opts)
 		assert.Error(t, err)
 	}

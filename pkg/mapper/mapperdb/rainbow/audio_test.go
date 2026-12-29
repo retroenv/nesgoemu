@@ -109,6 +109,12 @@ func TestAudioRegisterObserverUsesMapperCycles(t *testing.T) {
 	m.ClockCPU(12)
 	m.Write(regAudioSawRate, 0x7F)
 
-	assert.Equal(t, []ExpansionAudioWrite{{Cycle: 12, Address: regAudioSawRate, Value: 0x7F}}, writes)
+	assert.Equal(t, []ExpansionAudioWrite{
+		{
+			Cycle:   12,
+			Address: regAudioSawRate,
+			Value:   0x7F,
+		},
+	}, writes)
 	assert.Equal(t, byte(audioSawRateMask), m.audio.saw.rate)
 }
