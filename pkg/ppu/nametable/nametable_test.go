@@ -102,3 +102,28 @@ func TestReadHookDuringUpdates(t *testing.T) {
 		}
 	}
 }
+
+// TestDataReturnsCopiesDuringUpdates reads the tables while another goroutine
+// changes them, as a debugger does.
+func TestDataReturnsCopiesDuringUpdates(t *testing.T) {
+	n := New(cartridge.MirrorHorizontal)
+	n.SetVRAM(make([]byte, VramSize))
+	before := n.Data()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 1000 {
+			n.SetMirrorMode(cartridge.MirrorVertical)
+			n.Write(0x2000, 0xAB)
+		}
+	}()
+	for range 100 {
+		for _, table := range n.Data() {
+			assert.LessOrEqual(t, table[0], byte(0xAB))
+		}
+	}
+	<-done
+
+	assert.Equal(t, byte(0), before[0][0])
+	assert.Equal(t, byte(0xAB), n.Data()[0][0])
+}

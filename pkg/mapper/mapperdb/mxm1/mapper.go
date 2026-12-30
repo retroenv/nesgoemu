@@ -327,6 +327,11 @@ func (m *Mapper) readNameTable(address uint16) (byte, bool) {
 }
 
 func (m *Mapper) writeNameTable(address uint16, value byte) bool {
+	if !m.nametable.enabled {
+		// The default write handles four-screen and mirroring data.
+		return false
+	}
+
 	m.writeVRAM(address, value)
 	return true
 }

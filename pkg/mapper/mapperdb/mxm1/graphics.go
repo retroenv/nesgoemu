@@ -292,6 +292,8 @@ func (m *Mapper) mappedVRAM(address uint16) byte {
 	return byte(address)
 }
 
+// writeVRAM writes a pattern table byte, or any byte below the palette in
+// extended-NT mode.
 func (m *Mapper) writeVRAM(address uint16, value byte) {
 	if m.nametable.enabled {
 		// In extended-NT mode, PPUDATA uploads ignore the CHR and NT read
@@ -306,16 +308,8 @@ func (m *Mapper) writeVRAM(address uint16, value byte) {
 		return
 	}
 
-	if address < nes.PatternTableEndExclusive {
-		w := m.ppuWindows[address/chrBankSize]
-		if w.writable {
-			writeWrapped(w.data, w.offset+int(address&chrOffsetMask), value)
-		}
-
-		return
+	w := m.ppuWindows[address/chrBankSize]
+	if w.writable {
+		writeWrapped(w.data, w.offset+int(address&chrOffsetMask), value)
 	}
-
-	// Write the default four-screen and mirroring data directly. Do not use
-	// the nametable hook of this mapper.
-	m.NameTableMemory().Data()[nametableSlot(address)][address&ntOffsetMask] = value
 }

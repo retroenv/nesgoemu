@@ -3,6 +3,7 @@ package nametable
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -52,20 +53,18 @@ func New(mirrorMode cartridge.MirrorMode) *NameTable {
 	}
 }
 
-// Data returns the nametable data as byte arrays.
+// Data returns a copy of the four mirrored nametables.
 func (n *NameTable) Data() [nes.NameTableCount][]byte {
-	nameTableIndexes := n.mirrorMode.NametableIndexes()
 	data := [nes.NameTableCount][]byte{}
 
 	n.mu.RLock()
+	defer n.mu.RUnlock()
+	nameTableIndexes := n.mirrorMode.NametableIndexes()
 	for table := range nes.NameTableCount {
 		nameTableIndex := nameTableIndexes[table]
 		base := nameTableIndex * nes.NameTableSize
-		b := n.vram[base : base+nes.NameTableSize]
-		data[table] = b
+		data[table] = slices.Clone(n.vram[base : base+nes.NameTableSize])
 	}
-
-	n.mu.RUnlock()
 
 	return data
 }
