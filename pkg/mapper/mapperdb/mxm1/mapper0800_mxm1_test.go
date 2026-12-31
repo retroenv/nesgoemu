@@ -484,7 +484,6 @@ func TestIRQFetchDetectorAcknowledgeAndNMIVector(t *testing.T) {
 	cpu := &irqCPU{}
 	b.CPU = cpu
 
-	m.Write(regIRQEnable, controlEnable)
 	m.Write(regIRQTarget, 1)
 
 	for range 3 {
@@ -498,6 +497,13 @@ func TestIRQFetchDetectorAcknowledgeAndNMIVector(t *testing.T) {
 		_ = b.NameTable.Read(nes.NameTableStart)
 	}
 
+	assert.False(t, cpu.active)
+	m.Write(regIRQEnable, controlEnable)
+	assert.True(t, cpu.active)
+	m.Write(regIRQEnable, 0)
+	assert.False(t, cpu.active)
+	m.Write(regIRQEnable, controlEnable)
+	m.Read(cpu6502.NMIAddress + 1)
 	assert.True(t, cpu.active)
 
 	m.ClockCPU(1)

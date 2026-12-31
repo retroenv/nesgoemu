@@ -222,8 +222,8 @@ func (m *Mapper) Read(address uint16) byte {
 		return m.readVRAM(address)
 	}
 
-	if address == cpu6502.NMIAddress || address == cpu6502.NMIAddress+1 {
-		// The demo uses reads of the NMI vector as the frame boundary for the
+	if address == cpu6502.NMIAddress {
+		// Reading the low byte of the NMI vector starts a new frame for the
 		// scanline detector. Debugger peeks must not cause this side effect.
 		m.fetch.inFrame = false
 		m.fetch.lastAddress = 0

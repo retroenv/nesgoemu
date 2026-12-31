@@ -113,6 +113,7 @@ func (m *Mapper) writeIRQRegisters(address uint16, value byte) {
 	case regIRQEnable:
 		m.MarkFeature(feature.ScanlineIRQ)
 		m.irqEnabled = value&controlEnable != 0
+		m.SetMapperIRQ(m.irqEnabled && m.irqPending)
 
 	case regIRQTarget:
 		m.irqTarget = value
