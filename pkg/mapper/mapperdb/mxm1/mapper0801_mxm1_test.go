@@ -60,6 +60,8 @@ const (
 	reg801SwizzleData          = 0x50e1
 	reg801SwizzleOffset        = 0x50e3
 	reg801SwizzlePositionAlias = 0x50e6
+
+	peck = 0x5082
 )
 
 func TestMapper801PRGBanks(t *testing.T) {
@@ -215,6 +217,64 @@ func TestMapper801RejectsUnsupportedLayout(t *testing.T) {
 	assert.Error(t, err)
 }
 
+// TestPECKDescriptor checks that masked fetches still select the descriptor.
+// The emulator samples $0028 one time, after PECK expires.
+func TestPECKDescriptor(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		id   uint16
+	}{
+		{"Former Dawn", 800},
+		{"Hover Boots", 801},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			b, cart := newGraphicsBus(t, test.id)
+			m := b.Mapper
+			clock := m.(bus.CPUClocker)
+			m.Write(regDescriptorMode, extendedModeEnable)
+			m.Write(regDescriptorSelect, 0)
+			m.Write(regDescriptorBankLow, 5)
+			binary.BigEndian.PutUint16(cart.CHR[0x280a:], 0x9632)
+			cart.CHR[0x0028] = 0x72 // Ordinary pattern read.
+			cart.CHR[0x632028] = 0xe8
+			cart.CHR[0x632020] = 0x51
+			enableNametableROM(m)
+			cart.CHR[5] = 2
+			if test.id == 800 {
+				m.Write(0x5023, 0) // Map CHR bank zero as on mapper 801.
+			}
+			assert.Equal(t, byte(0x72), m.Read(0x0028))
+			assert.Equal(t, byte(2), b.NameTable.Read(0x2005))
+			assert.Equal(t, byte(0xaa), b.NameTable.Read(0x23c0))
+			assert.Equal(t, byte(0x51), m.Read(0x0020))
+			assert.Equal(t, byte(0xe8), m.Read(0x0028))
+
+			m.Write(peck, 4)
+			assert.Equal(t, byte(0), b.NameTable.Read(0x2005))
+			assert.Equal(t, byte(0), b.NameTable.Read(0x23c0))
+			clock.ClockCPU(4)
+			assert.Equal(t, byte(0xe8), m.Read(0x0028))
+
+			// Mask just the attribute and low plane. The next read must
+			// use the high plane, then ordinary pattern reads resume.
+			assert.Equal(t, byte(2), b.NameTable.Read(0x2005))
+			m.Write(peck, 0xff)
+			assert.Equal(t, byte(0), b.NameTable.Read(0x23c0))
+			assert.Equal(t, byte(0), m.Read(0x0020))
+			m.Write(peck, 0)
+			assert.Equal(t, byte(0xe8), m.Read(0x0028))
+			assert.Equal(t, byte(0x72), m.Read(0x0028))
+		})
+	}
+}
+
+// enableNametableROM shows CHR bank 0 in the first nametable.
+func enableNametableROM(m bus.Mapper) {
+	m.Write(reg801NametableMode, extendedModeEnable)
+	m.Write(reg801NametableSelect, 0)
+	m.Write(reg801NametableBankLow, 0)
+}
+
 func uploadSwizzleRow(m bus.Mapper, sourceRow, swizzledRow byte) {
 	const bytesPerRow = 2
 	_ = m.Read(reg801SwizzleMode)
@@ -227,8 +287,13 @@ func uploadSwizzleRow(m bus.Mapper, sourceRow, swizzledRow byte) {
 
 func newMapper801Bus(t *testing.T) (*bus.Bus, *cartridge.Cartridge) {
 	t.Helper()
+	return newGraphicsBus(t, 801)
+}
+
+func newGraphicsBus(t *testing.T, id uint16) (*bus.Bus, *cartridge.Cartridge) {
+	t.Helper()
 	cart := &cartridge.Cartridge{
-		Mapper: 801,
+		Mapper: id,
 		PRG:    make([]byte, 4*1024*1024),
 		CHR:    make([]byte, 8*1024*1024),
 		Mirror: cartridge.Mirror4,

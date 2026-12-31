@@ -99,15 +99,14 @@ func (m *Mapper) readVRAM(address uint16) byte {
 		mapped = address&scanlineSwizzleKeepMask | uint16(y>>3)<<tileRowShift
 	}
 
+	// PECK masks the PPU data pins. A masked name fetch still selects
+	// the descriptor for a pattern read after the countdown expires.
+	value, handled := m.readBackground(address, mapped, y, name)
 	if m.peckCycles != 0 {
 		return 0
 	}
-
-	eligible := (m.fetch.nameReads+fetchPhaseOffset)%fetchPhaseCount < backgroundFetchCount
-	if eligible {
-		if value, handled := m.readBackground(address, mapped, y, name); handled {
-			return value
-		}
+	if handled {
+		return value
 	}
 
 	if name || !m.spriteMode {
@@ -127,6 +126,10 @@ func (m *Mapper) readVRAM(address uint16) byte {
 // bytes. A false result lets readVRAM use the ordinary or sprite fallback
 // mapping.
 func (m *Mapper) readBackground(address, mapped uint16, y byte, name bool) (byte, bool) {
+	if (m.fetch.nameReads+fetchPhaseOffset)%fetchPhaseCount >= backgroundFetchCount {
+		return 0, false
+	}
+
 	if m.metatileEnabled {
 		if name {
 			m.fetchMetatile(mapped, y&fineYMask)

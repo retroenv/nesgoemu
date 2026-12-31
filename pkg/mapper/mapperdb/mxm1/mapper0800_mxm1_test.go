@@ -397,6 +397,17 @@ func TestMetatilesAndAnimationIndirection(t *testing.T) {
 	}
 
 	assert.True(t, mappertest.FeatureUsed(m, feature.MetatileAnimation))
+
+	// PECK ends between the two plane reads. The masked low plane
+	// must still advance the metatile sequence to the high plane.
+	m.Write(regGraphicsSetSelect, 0)
+	m.Write(regPECK, 2)
+	assert.Equal(t, byte(0), b.NameTable.Read(nes.NameTableStart+tileColumn))
+	assert.Equal(t, byte(0), b.NameTable.Read(attributeTableBase))
+	m.ClockCPU(1)
+	assert.Equal(t, byte(0), m.Read(lowPlaneAddress))
+	m.ClockCPU(1)
+	assert.Equal(t, byte(0x20), m.Read(highPlaneAddress))
 }
 
 // The test checks all graphics mode features after each set of register writes.
