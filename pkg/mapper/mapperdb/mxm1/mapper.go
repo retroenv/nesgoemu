@@ -15,10 +15,10 @@
 // bytes of these fetches with bytes from the tables. The PPU uses those bytes
 // to render the graphics.
 //
-// The mapper bitstream in the Hover Boots release is the reference for the
-// mapper 801 bank ports and descriptor fetches. This implementation updates the
-// vertical counter when the CPU writes to it. The PPU fetch sequence controls
-// the scanline timing.
+// The two mappers have different references. For mapper 800, it is the emulator
+// in the demo package. For mapper 801, it is the FPGA configuration in the Hover
+// Boots release. That configuration does not have all functions of the emulator.
+// This implementation updates the vertical counter when the CPU writes to it.
 package mxm1
 
 import (
@@ -48,7 +48,7 @@ type settings struct {
 	// These masks select the register bits that the mapper uses.
 	chrSelectMask    byte
 	manualScrollMask byte
-	patternRAMMask   byte // Pattern source in the descriptor selector.
+	patternRAMMask   byte // Pattern source in the descriptor selector. Zero on mapper 801.
 	prgBankMask      uint16
 	swizzlePageMask  byte
 }
@@ -160,6 +160,7 @@ type Mapper struct {
 	registers
 
 	fetch fetchState
+	lines lineTimer
 
 	chrROM []byte
 	prgROM []byte
@@ -173,6 +174,7 @@ type Mapper struct {
 // Reset restores the mapper registers. It does not erase cartridge RAM.
 func (m *Mapper) Reset() {
 	m.fetch = fetchState{}
+	m.lines = lineTimer{}
 	m.registers = registers{
 		prgBanks:        [cpuWindowCount]uint16{0, 0, 1, 2, lastPRGBank},
 		metatileStride:  metatileDefaultStride,
@@ -209,8 +211,8 @@ func (m *Mapper) Reset() {
 // it as an attribute read, so the phase gate keeps the timing that the demo
 // expects. This applies only to this mapper.
 func (m *Mapper) TickPPU(cycle, scanLine int, rendering bool) {
-	renderLine := scanLine < renderstate.VisibleScanlines || scanLine == renderstate.PreRenderScanline
-	m.fetch.dummyAttribute = rendering && renderLine &&
+	m.lines.tick()
+	m.fetch.dummyAttribute = rendering && renderstate.IsRenderLine(scanLine) &&
 		cycle >= firstDummyAttribute && cycle <= lastDummyAttribute && (cycle-firstDummyAttribute)%spriteFetchSlotDots == 0
 }
 
@@ -229,6 +231,7 @@ func (m *Mapper) Read(address uint16) byte {
 		m.fetch.lastAddress = 0
 		m.fetch.repeatCount = 0
 		m.scanline = 0
+		m.lines.startVerticalBlank()
 		m.irqPending = false
 		m.SetMapperIRQ(false)
 	}

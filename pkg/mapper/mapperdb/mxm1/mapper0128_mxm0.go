@@ -205,8 +205,7 @@ func (m *mapper128) Write(address uint16, value byte) {
 func (m *mapper128) TickPPU(cycle, scanLine int, rendering bool) {
 	visibleDot := cycle >= renderstate.FirstVisibleDot && cycle <= renderstate.LastVisibleDot
 	prefetchDot := cycle >= renderstate.FirstBackgroundPrefetchDot && cycle <= renderstate.LastBackgroundPrefetchDot
-	renderLine := scanLine < renderstate.VisibleScanlines || scanLine == renderstate.PreRenderScanline
-	m.backgroundFetch = rendering && renderLine && (visibleDot || prefetchDot)
+	m.backgroundFetch = rendering && renderstate.IsRenderLine(scanLine) && (visibleDot || prefetchDot)
 }
 
 // ClockCPU runs the PCM IRQ timer. The release ROM's IRQ handler reads

@@ -36,13 +36,15 @@ func (p *PPU) step() {
 		p.ticker.TickPPU(cycle, scanLine, rendering)
 	}
 
-	if rendering {
+	if rendering && renderstate.IsRenderLine(scanLine) {
 		p.renderBackground(cycle, scanLine)
-		// sprite evaluation occurs if either the sprite layer or background layer is enabled
-		renderLine := scanLine < renderstate.VisibleScanlines || scanLine == renderstate.PreRenderScanline
-		if cycle >= 257 && cycle <= 320 && renderLine {
+
+		// Sprite evaluation occurs if either the sprite layer or background layer is enabled.
+		if cycle >= renderstate.FirstSpriteFetchDot && cycle <= renderstate.LastSpriteFetchDot {
 			p.sprites.Render()
 		}
+	} else if p.idleObserver != nil {
+		p.idleObserver.ObserveIdlePPU(p.addressing.Address() & nes.PPUAddressMask)
 	}
 
 	if cycle != 1 {
@@ -70,19 +72,17 @@ func (p *PPU) step() {
 
 func (p *PPU) renderBackground(cycle, scanLine int) {
 	preLine := scanLine == renderstate.PreRenderScanline
-	visibleLine := scanLine < renderstate.VisibleScanlines
-	renderLine := preLine || visibleLine
 
 	// cycle 0 is an idle cycle
 	preFetchCycle := cycle >= renderstate.FirstBackgroundPrefetchDot && cycle <= renderstate.LastBackgroundPrefetchDot
 	visibleCycle := cycle >= renderstate.FirstVisibleDot && cycle <= renderstate.LastVisibleDot
 	fetchCycle := preFetchCycle || visibleCycle
 
-	if visibleLine && visibleCycle {
+	if !preLine && visibleCycle {
 		p.renderPixel()
 	}
 
-	if renderLine && fetchCycle {
+	if fetchCycle {
 		p.tiles.FetchCycle(cycle)
 	}
 
@@ -90,7 +90,7 @@ func (p *PPU) renderBackground(cycle, scanLine int) {
 		p.addressing.CopyY()
 	}
 
-	if renderLine && lineUpdateCycles[cycle] {
+	if lineUpdateCycles[cycle] {
 		p.renderLine(cycle, fetchCycle)
 	}
 }

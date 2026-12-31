@@ -479,6 +479,19 @@ var _ bus.CPU = (*irqCPU)(nil)
 
 func (c *irqCPU) SetIRQ(active bool) { c.active = active }
 
+func TestIRQDataStorage(t *testing.T) {
+	demo, _ := newTestMapper(t)
+	hover := newTestMapper801(t)
+	for _, m := range []*Mapper{demo, hover} {
+		m.Write(regIRQTarget, 1)
+		m.Write(regIRQData, 0xa5)
+		assert.Equal(t, byte(1), m.irqTarget)
+	}
+
+	assert.Equal(t, byte(0xa5), demo.irqData)
+	assert.Equal(t, byte(0), hover.irqData)
+}
+
 func TestIRQFetchDetectorAcknowledgeAndNMIVector(t *testing.T) {
 	m, b := newTestMapper(t)
 	cpu := &irqCPU{}
@@ -546,7 +559,7 @@ func TestPPUWriteTapAndReset(t *testing.T) {
 
 func TestSpriteSlotDummyAttributeFetch(t *testing.T) {
 	const (
-		firstSpriteFetchDot   = renderstate.LastVisibleDot + 1
+		firstSpriteFetchDot   = renderstate.FirstSpriteFetchDot
 		dummyAttributeDot     = firstSpriteFetchDot + 2
 		firstSpritePatternDot = firstSpriteFetchDot + 4
 		visibleScanline       = 20

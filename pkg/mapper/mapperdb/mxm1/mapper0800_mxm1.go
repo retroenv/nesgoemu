@@ -130,7 +130,7 @@ func (m *Mapper) stateByte(cursor byte) byte {
 		return m.prgSelect
 
 	case statePRGBankHigh:
-		return byte((m.prgBanks[0] & m.prgBankMask) >> 8)
+		return byte(m.prgBanks[0] >> 8)
 
 	case statePRGBankLow:
 		return byte(m.prgBanks[0])

@@ -21,6 +21,7 @@ func (m *Mapper) observeFetch(address uint16) bool {
 		}
 	}
 
+	m.lines.held = 0 // The bus is not idle.
 	m.trackRepeated(address)
 	m.fetch.lastAddress = address
 
@@ -31,6 +32,7 @@ func (m *Mapper) observeFetch(address uint16) bool {
 		m.verticalPosition++
 		if m.isMapper801 {
 			m.swizzlePosition801++
+			m.lines.restart()
 			if m.verticalPosition == nameTableHeight801 {
 				m.verticalPosition = 0
 			}
@@ -64,7 +66,13 @@ func (m *Mapper) trackRepeated(address uint16) {
 
 	m.MarkFeature(feature.PPUBusTiming)
 	m.fetch.nameReads = 0
+	m.lines.lineCounted = true
+	m.countLine()
+}
 
+// countLine starts the frame or advances the scanline count. An equal IRQ
+// target makes the IRQ pending.
+func (m *Mapper) countLine() {
 	if !m.fetch.inFrame && !m.fetch.frameStart {
 		m.fetch.frameStart = true
 		m.scanline = 0
@@ -109,6 +117,9 @@ func (m *Mapper) readVRAM(address uint16) byte {
 		return value
 	}
 
+	if m.isMapper801 && address < nes.PatternTableEndExclusive {
+		return m.fallbackPattern801(address)
+	}
 	if name || !m.spriteMode {
 		return m.mappedVRAM(mapped)
 	}
@@ -298,6 +309,10 @@ func (m *Mapper) mappedVRAM(address uint16) byte {
 // writeVRAM writes a pattern table byte, or any byte below the palette in
 // extended-NT mode.
 func (m *Mapper) writeVRAM(address uint16, value byte) {
+	if m.isMapper801 {
+		return // The FPGA has no write path from the PPU to cartridge memory.
+	}
+
 	if m.nametable.enabled {
 		// In extended-NT mode, PPUDATA uploads ignore the CHR and NT read
 		// mappings. The raw PPU address is the low 16 bits of the WorkRam

@@ -14,10 +14,12 @@ const (
 // write layouts overlap but are not symmetric, so their ranges have separate
 // names. These addresses do not apply to the mini mapper (220).
 const (
-	// The emulator returns these bytes at $5000-$5005 for compatibility.
-	// In the Hover Boots FPGA, SPI configuration affects the read of $5000.
-	// The purpose of the six-byte readback is unknown.
+	// Identification bytes from $5000. The emulator of the demo package has
+	// six bytes with an unknown purpose. The FPGA configurations have one byte,
+	// which depends on the SPI configuration. On mapper 801, the addresses after
+	// it are open bus.
 	identification800 = "\x9f\x00\x17\x14\x17\x14"
+	identification801 = "\x8c"
 	identification128 = "\x8c\x00\x00\x00\x00\x00"
 
 	registerGroupMask = 0xfff0 // The decoder dispatches blocks of 16 addresses.
@@ -187,7 +189,7 @@ const (
 	lastPRGBank    = 0xffff // Bank -1 as a signed 16-bit number. See mapCPU.
 	defaultCHRRAM  = 0x2000
 	piccMask       = 0x0f // PICC wraps every 16 CPU cycles.
-	piccLoad800    = 3    // Reloaded on the first CPU clock observing pending IRQ.
+	piccLoad800    = 3    // Mapper 800 PICC reload value.
 	byteMask       = 0x00ff
 	bankHighMask   = 0xff00
 
@@ -225,6 +227,10 @@ const (
 	patternPageMask    = patternPageSize - 1
 	descriptorBankMask = 0x0fff
 
+	// The phase gate comes from the emulator of the demo package. The FPGA has
+	// no read count. It times how long the PPU address stays in a nametable.
+	// Both select the same background fetches.
+	//
 	// These counts are tile-name reads, not dots or bytes. Each sprite slot
 	// gives one name read. The mapper replaces background data only when
 	// (nameReads + 2) % 42 < 33.

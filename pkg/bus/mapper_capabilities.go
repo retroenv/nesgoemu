@@ -89,6 +89,14 @@ type PCMReader interface {
 	ReadPCM() byte
 }
 
+// PPUIdleObserver receives the PPU address bus after each PPU clock without a
+// rendering fetch: in vertical blanking, and while rendering is off. The PPU
+// then drives its VRAM address on the bus. A board that watches the address
+// lines, and not the read signal, needs these clocks.
+type PPUIdleObserver interface {
+	ObserveIdlePPU(address uint16)
+}
+
 // PPURegisterObserver receives each CPU write to a PPU register after the PPU
 // applies it. The address is the original bus address. A board can use it to
 // find writes to register mirrors.

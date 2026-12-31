@@ -18,6 +18,11 @@ const (
 	FirstBackgroundPrefetchDot = 321
 	LastBackgroundPrefetchDot  = 336
 
+	// FirstSpriteFetchDot and LastSpriteFetchDot bound the sprite fetches for the
+	// next scanline.
+	FirstSpriteFetchDot = 257
+	LastSpriteFetchDot  = 320
+
 	// VisibleScanlines is the number of scanlines that show the picture.
 	VisibleScanlines = 240
 
@@ -108,4 +113,10 @@ func (r *RenderState) nextFrame() {
 	r.cycle = 0
 	r.scanLine = 0
 	r.frame++
+}
+
+// IsRenderLine reports whether the PPU fetches picture data on a scanline. It
+// does so on the visible scanlines and on the pre-render scanline.
+func IsRenderLine(scanLine int) bool {
+	return scanLine < VisibleScanlines || scanLine == PreRenderScanline
 }

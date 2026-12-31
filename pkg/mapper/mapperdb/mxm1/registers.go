@@ -3,7 +3,7 @@ package mxm1
 import "github.com/retroenv/nesgoemu/pkg/feature"
 
 func (m *Mapper) writeRegister(address uint16, value byte) {
-	if m.isMapper801 && (m.writeBank801(address, value) || m.writeSwizzle801(address, value)) {
+	if m.isMapper801 && m.writeRegister801(address, value) {
 		return
 	}
 
@@ -94,7 +94,7 @@ func (m *Mapper) writePatternRegisters(address uint16, value byte) {
 
 	case regCHRSelect:
 		m.MarkFeature(feature.CHRSourceSelect)
-		m.chrSelect = value & m.chrSelectMask
+		m.chrSelect = value & chrSelectMask
 		m.chrRAM[m.chrSelect] = value&bankSourceRAM != 0
 
 	case regCHRBankHigh, regCHRBankLow:
@@ -119,7 +119,10 @@ func (m *Mapper) writeIRQRegisters(address uint16, value byte) {
 		m.irqTarget = value
 
 	case regIRQData:
-		m.irqData = value // Stored only. The IRQ comparator does not use it.
+		// Only the demo emulator stores this byte in the Former Dawn releases.
+		if !m.isMapper801 {
+			m.irqData = value
+		}
 	}
 }
 
@@ -197,9 +200,13 @@ func (m *Mapper) writeSwizzleRegisters(address uint16, value byte) {
 		m.markGraphicsModes()
 
 	case regSwizzleData:
-		// Ignore writes after the end of the table. The demo uploads the
-		// table in order from the start. The cursor does not wrap at page
-		// ends.
+		// The demo uploads the table in order from the start. The cursor does
+		// not wrap at page ends. At the end of the table, mapper 800 ignores
+		// more writes and mapper 801 starts again.
+		if m.isMapper801 {
+			m.swizzleCursor %= swizzleTableSize
+		}
+
 		if int(m.swizzleCursor) < len(m.swizzleTable) {
 			m.swizzleTable[m.swizzleCursor] = value
 		}
@@ -252,9 +259,12 @@ func (m *Mapper) readRegister(address uint16) byte {
 	if value, ok := readIdentification(address, m.identification); ok {
 		return value
 	}
+	if m.isMapper801 {
+		return m.readRegister801(address)
+	}
 
-	if value, ok := m.readBankStatus(address); ok {
-		return value
+	if address >= regPRGReadback && address <= regPRGReadbackEnd {
+		return m.readPRGBankRecord(address)
 	}
 
 	switch address {
@@ -270,11 +280,7 @@ func (m *Mapper) readRegister(address uint16) byte {
 		return m.prgSelect | m.prgFlags[m.prgSelect]
 
 	case regIRQAcknowledge:
-		// A status read also acknowledges the IRQ. Inspection tools do not
-		// read registers, so they cannot clear the IRQ by accident.
-		m.irqPending = false
-		m.SetMapperIRQ(false)
-		return m.picc
+		return m.acknowledgeIRQ()
 
 	case regGraphicsLatch:
 		return m.readLatch
@@ -290,16 +296,13 @@ func (m *Mapper) readRegister(address uint16) byte {
 	return m.OpenBus()
 }
 
-func (m *Mapper) readBankStatus(address uint16) (byte, bool) {
-	if m.isMapper801 {
-		return m.readBankStatus801(address)
-	}
-
-	if address >= regPRGReadback && address <= regPRGReadbackEnd {
-		return m.readPRGBankRecord(address), true
-	}
-
-	return 0, false
+// acknowledgeIRQ returns PICC and clears the pending IRQ on a read of $5033.
+// Inspection tools do not read registers, so they cannot clear the IRQ by
+// accident.
+func (m *Mapper) acknowledgeIRQ() byte {
+	m.irqPending = false
+	m.SetMapperIRQ(false)
+	return m.picc
 }
 
 // readPRGBankRecord returns one byte of a PRG window's readback record.

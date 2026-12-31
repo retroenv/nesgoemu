@@ -52,6 +52,7 @@ type PPU struct {
 	status         *status.Status
 	tiles          *tiles.Tiles
 
+	idleObserver     bus.PPUIdleObserver     // optional mapper hook for PPU cycles without fetches
 	registerObserver bus.PPURegisterObserver // optional mapper hook for register writes
 	ticker           bus.PPUTicker           // optional mapper hook for each PPU cycle
 
@@ -183,6 +184,7 @@ func (p *PPU) reset() {
 	p.memory = memory.New(p.bus.Mapper, p.bus.NameTable, p.palette)
 	p.sprites = sprites.New(p.bus.CPU, p.bus.Mapper, p.bus.Memory, p.renderState, p.status)
 	p.ticker, _ = p.bus.Mapper.(bus.PPUTicker)
+	p.idleObserver, _ = p.bus.Mapper.(bus.PPUIdleObserver)
 	p.registerObserver, _ = p.bus.Mapper.(bus.PPURegisterObserver)
 
 	p.tiles = tiles.New(p.addressing, p.memory, p.bus.NameTable)

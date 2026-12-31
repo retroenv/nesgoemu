@@ -55,6 +55,7 @@ func TestReadback5000(t *testing.T) {
 		readbackStart  = 0x5000
 		stateData      = 0x5006
 		stateCursor    = 0x5007
+		openBus        = 0x5a // Value of the test bus.
 	)
 
 	for _, test := range []struct {
@@ -65,7 +66,7 @@ func TestReadback5000(t *testing.T) {
 	}{
 		{mapper: 128, name: "Bad Apple", want: [6]byte{0x8c}},
 		{mapper: 800, name: "Former Dawn v3.2", want: [6]byte{0x9f, 0x00, 0x17, 0x14, 0x17, 0x14}},
-		{mapper: 801, name: "Hover Boots", want: [6]byte{0x8c}},
+		{mapper: 801, name: "Hover Boots", want: [6]byte{0x8c, openBus, openBus, openBus, openBus, openBus}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			cart := mapper128Cartridge()
@@ -92,7 +93,7 @@ func TestReadback5000(t *testing.T) {
 			assert.False(t, ok)
 			_, ok = inspector.InspectCPU(stateData)
 			assert.False(t, ok)
-			if test.mapper != 128 {
+			if test.mapper == 800 {
 				m.Write(stateCursor, 0xfe)
 				assert.Equal(t, byte(0xff), m.Read(stateData))
 				assert.Equal(t, byte(0xff), m.Read(stateCursor))

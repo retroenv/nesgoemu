@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/retroenv/nesgoemu/pkg/bus"
+	"github.com/retroenv/nesgoemu/pkg/feature"
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
 )
@@ -17,12 +18,10 @@ const (
 	reg801CHRSelect   = 0x5021
 	reg801PRGSelect   = 0x5022
 
-	reg801ZeroStatusEnd = 0x5013
-
-	reg801SwizzleOffset        = 0x50e3
-	reg801SwizzlePosition      = 0x50e4
-	reg801SwizzleNTFlip        = 0x50e5
-	reg801SwizzlePositionAlias = 0x50e6
+	reg801SwizzleOffset   = 0x50e3
+	reg801SwizzleRestart  = 0x50e4 // Any value sets the position to zero.
+	reg801SwizzleNTFlip   = 0x50e5
+	reg801SwizzlePosition = 0x50e6
 )
 
 const (
@@ -35,32 +34,79 @@ const (
 
 const (
 	swizzlePageMask801      = 0x01
-	swizzleStart801         = 80
+	swizzleStart801         = 80 // Fixed by the FPGA position comparator.
 	nameTableHeight801      = 240
 	verticalNameTableBit801 = 0x0800
 
 	chrAddressMask801 = 0x7fffff
 	maxPRGROM801      = 0x400000
 	maxPRGRAM801      = 0x100000
+
+	piccLoad801 = 4 // Mapper 801 PICC reload value.
 )
+
+// features801 are the features of the FPGA configuration. It has no block copy,
+// no metatiles, no graphics read latch, and no PPU writes to cartridge memory.
+var features801 = []feature.ID{
+	feature.PRGBanking,
+	feature.CHRBanking,
+	feature.LowBankMapping,
+	feature.AlternateBank,
+	feature.NameTableBanking,
+	feature.ExtendedAttributes,
+	feature.RowAttributes,
+	feature.BGExtendedMode,
+	feature.GraphicsSets,
+	feature.SpriteExtendedMode,
+	feature.ScanlineSwizzle,
+	feature.ScanlineIRQ,
+	feature.PPUBusTiming,
+	feature.PPURegisterCapture,
+}
 
 // New801 constructs mapper 801, submapper 0.
 func New801(base *mapperbase.Base) (bus.Mapper, error) {
 	return newMapper(base, settings{
 		isMapper801: true,
 
-		features:       features800,
-		identification: identification128,
-		piccLoad:       piccLoad800,
-		snapshotFormat: "mxm1-v1",
+		features:       features801,
+		identification: identification801,
+		piccLoad:       piccLoad801,
+		snapshotFormat: "mxm1-801-v2",
 		validateLayout: validateLayout801,
 
 		chrSelectMask:    chrSelectMask801,
-		manualScrollMask: byteMask,
-		patternRAMMask:   descriptorPatternRAM,
+		manualScrollMask: controlEnable,
 		prgBankMask:      prgBankMask801,
 		swizzlePageMask:  swizzlePageMask801,
 	})
+}
+
+// ObserveIdlePPU counts lines while the PPU address does not change.
+func (m *Mapper) ObserveIdlePPU(address uint16) {
+	if !m.isMapper801 {
+		return
+	}
+
+	switch m.lines.observe(address) {
+	case positionEvent:
+		m.swizzlePosition801++
+	case countEvent:
+		m.countLine()
+	}
+}
+
+// writeRegister801 handles the ports that differ from mapper 800. It reports
+// false for the ports that both mappers share.
+func (m *Mapper) writeRegister801(address uint16, value byte) bool {
+	switch address & registerGroupMask {
+	case regStateCursor & registerGroupMask, regWriteBankGroup, regCopyGroup, regMetatileMode:
+		// The FPGA does not have these functions of the emulator.
+		return true
+
+	default:
+		return m.writeBank801(address, value) || m.writeSwizzle801(address, value)
+	}
 }
 
 func (m *Mapper) writeBank801(address uint16, value byte) bool {
@@ -77,7 +123,7 @@ func (m *Mapper) writeBank801(address uint16, value byte) bool {
 		m.writePRGBank(false, value)
 
 	case reg801CHRSelect:
-		m.chrSelect = value & m.chrSelectMask
+		m.chrSelect = value & chrSelectMask801
 
 	case reg801CHRBankHigh, reg801CHRBankLow:
 		slot := m.chrSelect
@@ -118,8 +164,11 @@ func (m *Mapper) writeSwizzle801(address uint16, value byte) bool {
 	case reg801SwizzleNTFlip:
 		m.swizzleNTFlip801 = value&controlEnable != 0
 
-	case reg801SwizzlePosition, reg801SwizzlePositionAlias:
-		// These ports set the table index. PPUSCROLL sets the ordinary row.
+	case reg801SwizzleRestart:
+		m.swizzlePosition801 = 0
+
+	case reg801SwizzlePosition:
+		// This port sets the table index. PPUSCROLL sets the ordinary row.
 		m.swizzlePosition801 = value
 
 	default:
@@ -129,22 +178,44 @@ func (m *Mapper) writeSwizzle801(address uint16, value byte) bool {
 	return true
 }
 
+// readRegister801 returns the open bus value for each address without a read
+// function.
+func (m *Mapper) readRegister801(address uint16) byte {
+	if value, ok := m.readBankStatus801(address); ok {
+		return value
+	}
+
+	switch address {
+	case regIRQAcknowledge:
+		return m.acknowledgeIRQ()
+
+	case regGraphicsLatch:
+		return 0
+
+	case regSwizzleMode:
+		// The read resets the upload cursor, but it does not return the mode.
+		m.swizzleCursor = 0
+
+	case regScanline:
+		return m.lineCount801()
+	}
+
+	return m.OpenBus()
+}
+
 func (m *Mapper) readBankStatus801(address uint16) (byte, bool) {
 	switch {
 	case address == regPRGReadback:
 		return m.prgFlags[0], true
 
-	case address > regPRGReadback && address <= reg801ZeroStatusEnd:
-		return 0, true
-
-	case address > reg801ZeroStatusEnd && address <= regPRGReadbackEnd:
+	case address >= regAlternateMode && address <= regPRGReadbackEnd:
 		return m.readPRGBankRecord(address), true
 
 	case address == reg801PRGBankHigh:
 		return byte(m.prgBanks[0]), true
 
-	case address == reg801CHRSelect:
-		return 0, true
+	case address == regPRGSelection:
+		return m.prgSelect | m.prgFlags[m.prgSelect], true
 
 	case address == reg801PRGSelect:
 		return byte(m.prgBanks[0] >> 8), true
@@ -183,6 +254,30 @@ func (m *Mapper) descriptorBank801(bank uint16) uint16 {
 	}
 
 	return bank & descriptorBankMask801
+}
+
+// lineCount801 returns the scanline count for the CPU. The first line of a frame
+// has the value 1.
+func (m *Mapper) lineCount801() byte {
+	if !m.fetch.inFrame && !m.fetch.frameStart {
+		return 0
+	}
+	return min(m.scanline, lineCountLimit801-1) + 1
+}
+
+// fallbackPattern801 reads a pattern byte that no descriptor supplies. The
+// swizzler does not change its address. Sprite mode replaces bit 12 of the CHR address.
+func (m *Mapper) fallbackPattern801(address uint16) byte {
+	w := m.ppuWindows[address/chrBankSize]
+	offset := w.offset + int(address&chrOffsetMask)
+	if m.spriteMode {
+		offset &^= patternPageSize
+		if m.spriteSecondSet {
+			offset |= patternPageSize
+		}
+	}
+
+	return readWrapped(w.data, offset, byte(address))
 }
 
 func validateLayout801(cart *cartridge.Cartridge) error {

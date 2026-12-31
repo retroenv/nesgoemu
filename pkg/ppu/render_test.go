@@ -173,3 +173,47 @@ func TestBackdropPixelValue(t *testing.T) {
 	p.Step(2 * 262 * 341)
 	assert.Equal(t, screen.PixelValue(0x16, 5), frame.Pixels[100*screen.Width+100])
 }
+
+// idleMapper records the PPU address of each clock without a rendering fetch.
+type idleMapper struct {
+	bus.Mapper
+
+	addresses []uint16
+}
+
+func (m *idleMapper) ObserveIdlePPU(address uint16) {
+	m.addresses = append(m.addresses, address)
+}
+
+// TestIdleObserver checks that the mapper sees each dot while rendering is off,
+// and only the dots of the post-render and vertical blank lines while it is on.
+func TestIdleObserver(t *testing.T) {
+	const (
+		dotsPerLine = 341
+		dotsInFrame = 262 * dotsPerLine
+		idleLines   = 21 // Lines 240 to 260.
+	)
+	cart := cartridge.New()
+	system := &bus.Bus{
+		Cartridge: cart,
+		NameTable: nametable.New(cart.Mirror),
+	}
+	board, err := mapper.New(system)
+	assert.NoError(t, err)
+	m := &idleMapper{Mapper: board}
+	system.Mapper = m
+	p := New(system)
+
+	p.Write(register.PPU_ADDR, 0x23)
+	p.Write(register.PPU_ADDR, 0xC1)
+	p.Step(3)
+	assert.Equal(t, []uint16{0x23C1, 0x23C1, 0x23C1}, m.addresses)
+
+	for p.renderState.ScanLine() != 0 {
+		p.Step(1)
+	}
+	m.addresses = nil
+	p.Write(register.PPU_MASK, 0x18)
+	p.Step(dotsInFrame - dotsPerLine)
+	assert.Len(t, m.addresses, idleLines*dotsPerLine)
+}

@@ -12,7 +12,8 @@ import (
 // in the largest window.
 const maxWindowOffset = math.MaxUint16 * prgBankSize
 
-// SnapshotFormat identifies the direct mapper state format.
+// SnapshotFormat identifies the direct mapper state format. The state of mapper
+// 801 also has the line timer.
 func (m *Mapper) SnapshotFormat() string {
 	return m.snapshotFormat
 }
@@ -28,6 +29,12 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 	if err := archive.Values(&m.fetch.dummyAttribute); err != nil {
 		return fmt.Errorf("transferring MXM-1 latch: %w", err)
 	}
+	if m.isMapper801 {
+		if err := archive.Values(&m.lines.elapsed, &m.lines.held, &m.lines.blank, &m.lines.lineCounted); err != nil {
+			return fmt.Errorf("transferring mapper 801 line timer: %w", err)
+		}
+	}
+
 	if archive.Reading() && !m.validState() {
 		return errors.New("invalid MXM-1 snapshot registers")
 	}
@@ -48,7 +55,7 @@ func (m *Mapper) TransferState(archive *stateio.Archive) error {
 func (m *Mapper) validState() bool {
 	return m.prgSelect <= prgSelectMask && m.chrSelect <= m.chrSelectMask && m.swizzlePage <= m.swizzlePageMask &&
 		m.descriptor.selected <= ntSelectMask && m.nametable.selected <= ntSelectMask &&
-		m.fetch.tileTable <= ntSelectMask && m.fetch.metatileFetchesLeft <= postNameFetchCount
+		m.lines.valid() && m.fetch.tileTable <= ntSelectMask && m.fetch.metatileFetchesLeft <= postNameFetchCount
 }
 
 func (m *Mapper) transferWindow(archive *stateio.Archive, w *window) error {
