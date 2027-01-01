@@ -10,7 +10,6 @@ import (
 	"github.com/retroenv/nesgoemu/pkg/bus"
 	"github.com/retroenv/nesgoemu/pkg/ppu"
 	"github.com/retroenv/retrogolib/arch/cpu/cpu6502"
-	"github.com/retroenv/retrogolib/arch/system/nes"
 	"github.com/retroenv/retrogolib/arch/system/nes/codedatalog"
 )
 
@@ -180,9 +179,6 @@ func (r *CDLRecorder) observeCycle(cycle cpu6502.BusCycle) {
 	}
 	if cycle.Kind == cpu6502.BusCycleOpcode || cycle.Kind == cpu6502.BusCycleOperand {
 		r.markPRG(cycle.Address, codedatalog.Code)
-		return
-	}
-	if cycle.Address < nes.CodeBaseAddress {
 		return
 	}
 

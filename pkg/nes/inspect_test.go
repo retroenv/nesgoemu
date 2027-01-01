@@ -1,11 +1,14 @@
 package nes
 
 import (
+	"bytes"
+	"io"
 	"testing"
 
 	"github.com/retroenv/nesgoemu/pkg/mapper/mapperbase"
 	"github.com/retroenv/retrogolib/arch/system/nes"
 	"github.com/retroenv/retrogolib/arch/system/nes/cartridge"
+	"github.com/retroenv/retrogolib/arch/system/nes/codedatalog"
 	"github.com/retroenv/retrogolib/arch/system/nes/register"
 	"github.com/retroenv/retrogolib/assert"
 )
@@ -122,4 +125,42 @@ func TestPokeRAMRespectsMapperWriteProtection(t *testing.T) {
 	assert.False(t, sys.PokeRAM(mapperbase.PRGRAMStart, rejectedValue))
 	value = sys.Bus.Mapper.Read(mapperbase.PRGRAMStart)
 	assert.Equal(t, byte(ramValue), value)
+}
+
+func TestMapper128LowPRGLocation(t *testing.T) {
+	const address, offset = 0x6000, 0x42000
+	cart := &cartridge.Cartridge{
+		Mapper: 128,
+		PRG:    make([]byte, 0x200000),
+		CHR:    make([]byte, 0x40000),
+		Mirror: cartridge.Mirror4,
+		NES2:   &cartridge.NES2Metadata{},
+	}
+	// LDA $6000 from the first bank at $8000.
+	copy(cart.PRG, []byte{0xad, 0x00, 0x60})
+	cart.PRG[offset] = 0x7a
+	sys, err := NewSystem(NewOptions(WithCartridge(cart), WithCartridgeMediaOpener(func(string) (io.ReaderAt, error) {
+		return bytes.NewReader(nil), nil
+	})))
+	assert.NoError(t, err)
+	sys.Bus.Memory.Write(0x5011, 0)
+	sys.Bus.Memory.Write(0x5013, 0x21)
+
+	got, ok := sys.Peek(address)
+	assert.True(t, ok)
+	assert.Equal(t, byte(0x7a), got)
+	bank, gotOffset, ok := sys.PRGLocation(address)
+	assert.True(t, ok)
+	assert.Equal(t, offset, gotOffset)
+	assert.Equal(t, 0x21, bank)
+
+	recorder := sys.NewCDLRecorder()
+	recorder.Start()
+	defer recorder.Stop()
+	sys.PC = 0x8000
+	_, err = sys.StepSystem()
+	assert.NoError(t, err)
+	flags, err := recorder.PRGRange(offset, 1)
+	assert.NoError(t, err)
+	assert.Equal(t, []codedatalog.PrgFlag{codedatalog.Data.WithMapping(address)}, flags)
 }

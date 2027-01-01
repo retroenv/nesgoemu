@@ -100,6 +100,12 @@ func (sys *System) PRGLocation(address uint16) (bank, prgOffset int, ok bool) {
 	if !mapped {
 		return -1, 0, false
 	}
+	if address >= mapperbase.PRGRAMStart && address < nes.CodeBaseAddress {
+		if low, ok := sys.Bus.Mapper.(bus.PRGLowBankMapper); ok {
+			return low.PRGLowBank(), offset, true
+		}
+		return -1, offset, true
+	}
 	return prgBankNumber(sys.Bus.Mapper.State().PrgWindows, address), offset, true
 }
 

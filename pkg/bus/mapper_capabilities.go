@@ -111,10 +111,17 @@ type PPUTicker interface {
 }
 
 // PRGROMMapper reports the physical PRG ROM offset at a CPU address.
-// Addresses outside $8000-$FFFF, RAM, and register data return false.
+// RAM and register data return false. A mapper that can map PRG ROM at
+// $6000-$7FFF also reports offsets for that range.
 // The query does not read memory or change mapper state.
 type PRGROMMapper interface {
 	PRGROMOffset(address uint16) (int, bool)
+}
+
+// PRGLowBankMapper reports the PRG ROM bank in the $6000-$7FFF window.
+// Use PRGROMMapper to check if an address in the window maps to ROM.
+type PRGLowBankMapper interface {
+	PRGLowBank() int
 }
 
 // SpriteExtFetcher identifies the OAM entry for a sprite pattern read.
